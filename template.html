@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Template – SwipeInvite</title>
+  <meta name="description" content="See this wedding invite design live, try your names and colours, then make it yours.">
+  <meta name="theme-color" content="#FBF6EC">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/ornaments.css">
+</head>
+<body class="has-sticky">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+
+  <main id="main" class="wrap">
+    <section class="detail" id="detail">
+      <div class="detail-visual">
+        <div class="phone phone--xl"><div class="screen"><iframe id="demo-frame" title="Live invite demo"></iframe></div></div>
+        <p class="note">Live demo: tap the invite to open it, then scroll.</p>
+      </div>
+
+      <div class="detail-info detail-head">
+        <p class="eyebrow"><a class="crumb" href="templates.html">&larr; All templates</a></p>
+        <h1 data-name></h1>
+        <p class="tags" data-tags></p>
+        <p class="lead" data-blurb></p>
+        <div class="amount" data-price></div>
+      </div>
+
+      <div class="detail-opts">
+        <ul class="included">
+          <li>Swipe-to-open reveal</li><li>All your functions</li><li>Google Maps buttons</li><li>Live countdown</li>
+          <li>RSVP with headcount</li><li>Photo gallery</li><li>Optional music</li><li>Add to calendar</li>
+        </ul>
+
+        <div class="opt">
+          <div class="opt-head"><span class="label" id="colour-label">Colour</span><span id="swatch-name"></span></div>
+          <div class="swatches" id="swatches" role="group" aria-labelledby="colour-label"></div>
+        </div>
+
+        <div class="opt">
+          <div class="opt-head"><span class="label">Try your names</span></div>
+          <div class="names-row">
+            <div class="field"><label class="sr-only" for="d-n1">Your name</label><input id="d-n1" maxlength="18" placeholder="Ananya" autocomplete="off"></div>
+            <div class="field"><label class="sr-only" for="d-n2">Partner's name</label><input id="d-n2" maxlength="18" placeholder="Arjun" autocomplete="off"></div>
+          </div>
+        </div>
+
+        <div class="detail-actions">
+          <a class="btn btn--primary btn--block" id="use-main" data-use href="create.html">Use this template</a>
+          <div class="detail-links">
+            <a class="btn btn--outline btn--sm" id="open-demo" target="_blank" rel="noopener">Open full demo</a>
+            <a class="btn btn--outline btn--sm" id="share-demo" target="_blank" rel="noopener">Share on WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding-bottom: 96px">
+      <div class="section-head"><p class="eyebrow">You may also like</p><h2>More <em>designs</em></h2></div>
+      <div class="grid" id="related"></div>
+    </section>
+  </main>
+
+  <!-- Mobile only: sticky bar -->
+  <div class="sticky-buy">
+    <div><b data-tname></b><span class="price" data-price></span></div>
+    <a class="btn btn--primary btn--sm" data-use href="create.html">Use this template</a>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/ornaments.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

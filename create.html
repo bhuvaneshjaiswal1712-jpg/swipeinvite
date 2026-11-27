@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your invite – SwipeInvite</title>
+  <meta name="description" content="Fill a simple form and watch your wedding invite come alive.">
+  <meta name="theme-color" content="#FBF6EC">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/ornaments.css">
+</head>
+<body>
+  <a class="skip" href="#create-form">Skip to form</a>
+  <header id="site-header"></header>
+
+  <main class="wrap">
+    <section class="create">
+      <form id="create-form" novalidate>
+        <div class="create-head">
+          <p class="eyebrow"><span id="tpl-label"></span><a href="templates.html">Change design</a></p>
+          <ol class="stepper" id="stepper" aria-label="Steps"></ol>
+          <div class="progress" role="progressbar" aria-label="Progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="progress"><span id="bar"></span></div>
+        </div>
+
+        <!-- Step 1 -->
+        <fieldset class="form-step is-active" data-step="1" style="border:0;padding:0;margin:0;min-width:0">
+          <h2 tabindex="-1">The <em>couple</em></h2>
+          <p class="sub">Your names appear on the cover seal and across the invite.</p>
+          <div class="two">
+            <div class="field"><label for="name1">First name (bride / partner 1)</label><input id="name1" data-k="name1" maxlength="18" required autocomplete="off" aria-describedby="name-err"></div>
+            <div class="field"><label for="name2">First name (groom / partner 2)</label><input id="name2" data-k="name2" maxlength="18" required autocomplete="off" aria-describedby="name-err"></div>
+          </div>
+          <p class="error" id="name-err" role="alert" hidden>Please add both first names to continue.</p>
+          <div class="two">
+            <div class="field"><label for="family1">Family 1 <span class="hint" style="display:inline">(optional)</span></label><input id="family1" data-k="family1" placeholder="Mr. &amp; Mrs. Sharma"></div>
+            <div class="field"><label for="family2">Family 2 <span class="hint" style="display:inline">(optional)</span></label><input id="family2" data-k="family2" placeholder="Mr. &amp; Mrs. Mehta"></div>
+          </div>
+          <div class="field"><label for="message">Invitation message</label><textarea id="message" data-k="message" maxlength="240"></textarea></div>
+        </fieldset>
+
+        <!-- Step 2 -->
+        <fieldset class="form-step" data-step="2" style="border:0;padding:0;margin:0;min-width:0">
+          <h2 tabindex="-1">The <em>wedding</em></h2>
+          <p class="sub">This date drives the countdown and the save-the-date.</p>
+          <div class="two">
+            <div class="field"><label for="date">Main wedding date &amp; time</label><input id="date" type="datetime-local" data-k="date"></div>
+            <div class="field"><label for="city">City</label><input id="city" data-k="city" placeholder="Udaipur, Rajasthan"></div>
+          </div>
+          <div class="field"><label for="blessing">Blessing line <span class="hint" style="display:inline">(optional)</span></label><input id="blessing" data-k="blessing" maxlength="60" placeholder="|| Shree Ganeshaya Namah ||"><span class="hint">Shown at the top of the invite. Leave empty to hide it.</span></div>
+        </fieldset>
+
+        <!-- Step 3 -->
+        <fieldset class="form-step" data-step="3" style="border:0;padding:0;margin:0;min-width:0">
+          <h2 tabindex="-1">Your <em>functions</em></h2>
+          <p class="sub">Each function gets its own card with a Google Maps button.</p>
+          <div class="event-list" id="events"></div>
+          <button class="btn btn--outline btn--sm add-btn" type="button" id="add-event">Add a function</button>
+        </fieldset>
+
+        <!-- Step 4 -->
+        <fieldset class="form-step" data-step="4" style="border:0;padding:0;margin:0;min-width:0">
+          <h2 tabindex="-1">Colour, photos &amp; <em>music</em></h2>
+          <div class="opt">
+            <div class="opt-head"><span class="label" id="colour-label">Colour</span><span id="swatch-name"></span></div>
+            <div class="swatches" id="swatches" role="group" aria-labelledby="colour-label"></div>
+          </div>
+          <div class="opt">
+            <div class="opt-head"><span class="label">Photos</span><span id="photo-count"></span></div>
+            <div class="photo-grid" id="photo-grid"></div>
+            <input type="file" id="photo-input" accept="image/*" multiple class="sr-only" tabindex="-1" aria-hidden="true">
+            <p class="note" id="photo-note" style="margin-top:10px">Up to 6 photos. They stay on this device until you place your order.</p>
+          </div>
+          <div class="field"><label for="music">Song link <span class="hint" style="display:inline">(optional, an .mp3 URL)</span></label><input id="music" data-k="music" type="url" placeholder="https://…/our-song.mp3"><span class="hint">Music never autoplays. Guests tap the music button to play it.</span></div>
+        </fieldset>
+
+        <!-- Step 5 -->
+        <fieldset class="form-step" data-step="5" style="border:0;padding:0;margin:0;min-width:0">
+          <h2 tabindex="-1">Looks <em>beautiful.</em></h2>
+          <p class="sub">Preview your invite full screen, exactly as guests will see it. When you're happy, place your order and we'll publish your link.</p>
+          <dl class="summary" id="summary"></dl>
+          <div class="final-actions">
+            <a class="btn btn--outline" id="full-preview" target="_blank" rel="noopener">Preview full screen</a>
+            <a class="btn btn--primary" id="order" target="_blank" rel="noopener">Place order on WhatsApp</a>
+          </div>
+          <p class="note">Your details are saved on this device, so you can come back any time. <button class="link-btn" type="button" id="reset">Start over</button></p>
+        </fieldset>
+
+        <div class="form-nav">
+          <button class="btn btn--outline btn--sm" type="button" id="back">Back</button>
+          <span class="saved" id="saved" aria-live="polite">Draft saved</span>
+          <button class="btn btn--primary btn--sm" type="button" id="next">Continue</button>
+        </div>
+      </form>
+
+      <aside class="create-preview" id="preview" aria-label="Live preview">
+        <div class="preview-head">
+          <span class="label">Live preview</span>
+          <button class="btn btn--gold btn--sm preview-close" type="button" id="close-preview">Close preview</button>
+        </div>
+        <div class="phone phone--xl"><div class="screen"><iframe id="preview-frame" title="Your invite preview"></iframe></div></div>
+      </aside>
+      <button class="btn btn--primary btn--sm preview-toggle" type="button" id="toggle-preview" aria-controls="preview" aria-expanded="false">Preview</button>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/ornaments.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/create.js"></script>
+</body>
+</html>

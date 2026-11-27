@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Templates – SwipeInvite</title>
+  <meta name="description" content="Browse animated wedding invite templates by style and tradition.">
+  <meta name="theme-color" content="#FBF6EC">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/ornaments.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">The collection</p>
+        <h1>Find your <em>invite</em></h1>
+        <p>Every design opens with a swipe and includes maps, countdown and RSVP. Tap “Live demo” to see it exactly as your guests will.</p>
+        <div class="divider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 4c2 3 2 7 0 10-2-3-2-7 0-10z"/><path d="M12 14c-3-1-6-4-7-7 3 0 6 2 7 7zM12 14c3-1 6-4 7-7-3 0-6 2-7 7z"/></svg></div>
+      </div>
+    </section>
+
+    <section class="wrap" style="padding-bottom: 96px">
+      <!-- Chips are built from js/data.js: only values that have templates appear -->
+      <div class="filters">
+        <div class="filter-row" id="filter-style" role="group" aria-label="Filter by style"><span>STYLE</span></div>
+        <div class="filter-row" id="filter-region" role="group" aria-label="Filter by tradition"><span>REGION</span></div>
+      </div>
+      <p class="result-count" id="result-count" aria-live="polite"></p>
+      <div class="grid" id="template-grid"></div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/ornaments.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
