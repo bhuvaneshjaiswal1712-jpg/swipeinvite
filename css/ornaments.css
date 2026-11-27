@@ -1,0 +1,66 @@
+/* =========================================================
+   SwipeInvite — template ornaments (borders, corners, crests)
+   Used by the site previews AND the invite. Sizes come from
+   these variables so one design scales from card to full screen:
+     --orn-inset  distance of the frame from the edge
+     --orn-c      corner ornament size
+     --orn-crest  crest width
+     --orn-band   height of a woven border band
+     --arch       radius of the arched top (royal)
+   ========================================================= */
+.orn {
+  --orn-inset: 16px; --orn-c: 60px; --orn-crest: 70px; --orn-band: 10px; --arch: 220px; --r: 14px;
+  position: absolute; inset: var(--orn-inset); pointer-events: none; color: var(--accent); z-index: 0;
+}
+.orn svg { display: block; width: 100%; height: auto; overflow: visible; }
+.orn-line { position: absolute; inset: 0; border: 1px solid var(--accent); opacity: .75; }
+
+/* shapes */
+.orn-shape--arch .orn-line { border-radius: var(--arch) var(--arch) var(--r) var(--r); }
+.orn-shape--arch .orn-line::after {
+  content: ""; position: absolute; inset: calc(var(--orn-c) * .1); border: 1px solid var(--accent); opacity: .55;
+  border-radius: var(--arch) var(--arch) calc(var(--r) * .6) calc(var(--r) * .6);
+}
+.orn-shape--round .orn-line { border-radius: var(--r); }
+.orn-shape--rect .orn-line::after {
+  content: ""; position: absolute; inset: calc(var(--orn-c) * .09); border: 1px solid var(--accent); opacity: .5;
+}
+.orn-shape--line .orn-line { opacity: .6; }
+.orn-shape--none .orn-line { display: none; }
+
+/* corners: art is drawn top-left and mirrored */
+.orn-c { position: absolute; width: var(--orn-c); top: var(--orn-cofs, 0); left: 0; }
+.orn-c.is-tr { left: auto; right: 0; transform: scaleX(-1); }
+.orn-c.is-bl { top: auto; bottom: var(--orn-cofs, 0); transform: scaleY(-1); }
+.orn-c.is-br { top: auto; left: auto; right: 0; bottom: var(--orn-cofs, 0); transform: scale(-1); }
+.orn-shape--arch .orn-c.is-tl, .orn-shape--arch .orn-c.is-tr { display: none; }
+
+/* crest: sits on the top line, cutting through it */
+.orn-crest {
+  position: absolute; left: 50%; top: var(--crest-top, 0); width: var(--orn-crest);
+  transform: translate(-50%, var(--crest-shift, -50%)); background: var(--crest-bg, var(--bg)); padding: 0 6px;
+}
+.orn--minimal { --orn-crest: 52px; }
+
+/* woven bands (top and bottom) */
+.orn-band { position: absolute; left: 0; right: 0; height: var(--orn-band); background: var(--accent); }
+.orn-band.is-top { top: 0; }
+.orn-band.is-bottom { bottom: 0; transform: scaleY(-1); }
+.orn-band--kangura {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M0 0h12v2L6 10 0 2z'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M0 0h12v2L6 10 0 2z'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x;
+}
+.orn-band--diamonds {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M7 0l6 5-6 5-6-5z'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='M7 0l6 5-6 5-6-5z'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x;
+}
+.orn-band--stripes {
+  background: linear-gradient(to bottom, var(--accent) 0 50%, transparent 50% 68%, var(--accent) 68% 80%, transparent 80%);
+}
+.orn--paithani, .orn--kasavu, .orn--phulkari {
+  --crest-top: calc(var(--orn-band) + var(--orn-c) * .2); --crest-shift: 0; --orn-cofs: calc(var(--orn-band) + 4px);
+}
+.orn--paithani .orn-line, .orn--phulkari .orn-line { top: calc(var(--orn-band) + 3px); bottom: calc(var(--orn-band) + 3px); }
+.orn--kasavu .orn-band { opacity: .95; }
+.orn--deco .orn-line { opacity: .5; }
+.orn--deco .orn-c { opacity: .9; }
