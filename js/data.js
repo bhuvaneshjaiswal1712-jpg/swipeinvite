@@ -1,0 +1,128 @@
+/* =========================================================
+   SwipeInvite — data
+   Everything you may want to change lives in this file:
+   prices, WhatsApp number, templates, demo invite text.
+   ========================================================= */
+
+// ---- Your prices (change these) ----
+const PLANS = {
+  essential: { name: "Essential", price: "₹[PRICE]" },
+  signature: { name: "Signature", price: "₹[PRICE]" },
+  bespoke:   { name: "Bespoke",   price: "Custom quote" }
+};
+
+// ---- WhatsApp number for orders and "Talk to us" (country code, no + or spaces) ----
+const WHATSAPP_NUMBER = "91XXXXXXXXXX";
+
+// ---- Social links (footer) ----
+const INSTAGRAM_URL = "https://instagram.com/";
+
+// ---- Couple names that rotate on the home page hero phone ----
+const HERO_COUPLES = [["Ananya", "Arjun"], ["Meera", "Kabir"], ["Isha", "Rohan"], ["Zoya", "Aman"]];
+
+// ---- Templates ----
+// style / region  → used for the filter chips (chips appear automatically)
+// ornament        → the border style of the design:
+//                   royal · floral · minimal · paithani · kasavu · deco · phulkari · alpana
+// palettes        → bg (background), ink (text), accent (lines/ornaments), soft (cards),
+//                   btn (button colour), btnInk (button text). Text contrast is checked automatically.
+const TEMPLATES = [
+  {
+    slug: "shahi", name: "Shahi", style: "Royal", region: "Rajasthani", ornament: "royal", price: "₹[PRICE]",
+    blurb: "Maroon and gold, regal and timeless. Our signature design with an arched palace frame.",
+    palettes: [
+      { name: "Maroon",  bg: "#3D0B10", ink: "#FBF3E4", accent: "#D4A548", soft: "#4E1218", btn: "#D4A548", btnInk: "#3D0B10" },
+      { name: "Ivory",   bg: "#FBF6EC", ink: "#5A1419", accent: "#B8892F", soft: "#F3E9D8", btn: "#5A1419", btnInk: "#FBF6EC" },
+      { name: "Emerald", bg: "#0E2A22", ink: "#F6EFDF", accent: "#D4A548", soft: "#16382E", btn: "#D4A548", btnInk: "#0E2A22" }
+    ]
+  },
+  {
+    slug: "gulabi", name: "Gulabi", style: "Floral", region: "Punjabi", ornament: "floral", price: "₹[PRICE]",
+    blurb: "Soft blush florals in every corner for a romantic, joyful celebration.",
+    palettes: [
+      { name: "Blush", bg: "#F8EDEA", ink: "#5B2B32", accent: "#C98C8F", soft: "#F1DFDB", btn: "#5B2B32", btnInk: "#FFF8F6" },
+      { name: "Peach", bg: "#FCEFE6", ink: "#6A3324", accent: "#D9926B", soft: "#F6E0D2", btn: "#6A3324", btnInk: "#FFF8F2" }
+    ]
+  },
+  {
+    slug: "sage", name: "Sage", style: "Minimal", region: "Modern", ornament: "minimal", price: "₹[PRICE]",
+    blurb: "Quiet, modern and elegant. One fine line, lots of space, nothing extra.",
+    palettes: [
+      { name: "Sage",  bg: "#EEF0E8", ink: "#24352B", accent: "#8A9F86", soft: "#E2E7DB", btn: "#24352B", btnInk: "#F6F8F2" },
+      { name: "Stone", bg: "#F2EFEA", ink: "#2E2B27", accent: "#A69B8A", soft: "#E8E3DB", btn: "#2E2B27", btnInk: "#FAF8F4" }
+    ]
+  },
+  {
+    slug: "kesar", name: "Kesar", style: "Traditional", region: "Marathi", ornament: "paithani", price: "₹[PRICE]",
+    blurb: "Saffron warmth with a woven paithani temple border and paisley crest.",
+    palettes: [
+      { name: "Saffron",  bg: "#FFF4E2", ink: "#5C2310", accent: "#D9822B", soft: "#FBE6C8", btn: "#7A2E12", btnInk: "#FFF6E8" },
+      { name: "Paithani", bg: "#2C0F3A", ink: "#FBEFD9", accent: "#E3B04B", soft: "#3A1650", btn: "#E3B04B", btnInk: "#2C0F3A" }
+    ]
+  },
+  {
+    slug: "kasavu", name: "Kasavu", style: "Traditional", region: "South Indian", ornament: "kasavu", price: "₹[PRICE]",
+    blurb: "Ivory with gold kasavu bands and a temple lamp, serene and graceful.",
+    palettes: [
+      { name: "Kasavu", bg: "#FFFBF2", ink: "#3F3220", accent: "#C9A04A", soft: "#F5EDDC", btn: "#3F3220", btnInk: "#FFFBF2" },
+      { name: "Temple", bg: "#4A1410", ink: "#FBF0DA", accent: "#E0B256", soft: "#5A1A15", btn: "#E0B256", btnInk: "#4A1410" }
+    ]
+  },
+  {
+    slug: "neelam", name: "Neelam", style: "Royal", region: "Modern", ornament: "deco", price: "₹[PRICE]",
+    blurb: "Midnight blue and champagne with art deco corners for an evening celebration.",
+    palettes: [
+      { name: "Midnight", bg: "#141A2B", ink: "#F3EEE4", accent: "#D9C08F", soft: "#1E2638", btn: "#D9C08F", btnInk: "#141A2B" }
+    ]
+  },
+  {
+    slug: "phulkari", name: "Phulkari", style: "Floral", region: "Punjabi", ornament: "phulkari", price: "₹[PRICE]",
+    blurb: "Bright and festive, with geometric stars inspired by phulkari embroidery.",
+    palettes: [
+      { name: "Festive", bg: "#FFF6EE", ink: "#7A1630", accent: "#E5932E", soft: "#FDE8D6", btn: "#7A1630", btnInk: "#FFF6EE" }
+    ]
+  },
+  {
+    slug: "shubho", name: "Shubho", style: "Traditional", region: "Bengali", ornament: "alpana", price: "₹[PRICE]",
+    blurb: "Red and white with alpana rosettes and dotted corners.",
+    palettes: [
+      { name: "Lal Paar", bg: "#FFFDF8", ink: "#8E1B1B", accent: "#C7372F", soft: "#F8ECE6", btn: "#8E1B1B", btnInk: "#FFFDF8" }
+    ]
+  }
+];
+
+// ---- Demo invite content (shown on every live demo) ----
+const DEMO_INVITE = {
+  name1: "Ananya", name2: "Arjun",
+  family1: "Mr. & Mrs. Sharma", family2: "Mr. & Mrs. Mehta",
+  blessing: "|| Shree Ganeshaya Namah ||",   // leave "" to hide
+  date: "2027-02-14T19:00",
+  city: "Udaipur, Rajasthan",
+  message: "With the blessings of our families, we invite you to celebrate the beginning of our forever.",
+  events: [
+    // map: optional exact Google Maps link. If empty, the venue name is searched.
+    { name: "Haldi",     date: "2027-02-12", time: "10:00 AM", venue: "The Courtyard, Lake Palace Road",  dress: "Shades of yellow", map: "" },
+    { name: "Mehndi",    date: "2027-02-12", time: "4:00 PM",  venue: "Garden Lawns, Lake Palace Road",   dress: "Green & pastel",   map: "" },
+    { name: "Sangeet",   date: "2027-02-13", time: "7:30 PM",  venue: "The Grand Ballroom, Udaipur",      dress: "Indo-western glam", map: "" },
+    { name: "Wedding",   date: "2027-02-14", time: "7:00 PM",  venue: "Jagmandir Island Palace, Udaipur", dress: "Traditional",      map: "" },
+    { name: "Reception", date: "2027-02-15", time: "8:00 PM",  venue: "The Leela Palace, Udaipur",        dress: "Formal",           map: "" }
+  ],
+  photos: [],  // up to 6, e.g. ["assets/photo-1.jpg", "assets/photo-2.jpg"]
+  music: ""    // e.g. "assets/song.mp3" — never autoplays, guests tap to play
+};
+
+/* ---------- Helpers (no need to edit below) ---------- */
+function findTemplate(slug) {
+  return TEMPLATES.find(t => t.slug === slug) || TEMPLATES[0];
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function prettyDate(iso, opts) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString("en-IN", opts || { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, " · ");
+}
+function waLink(text, number = WHATSAPP_NUMBER) {
+  return `https://wa.me/${number}${text ? "?text=" + encodeURIComponent(text) : ""}`;
+}
