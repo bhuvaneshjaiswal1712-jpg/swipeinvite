@@ -118,8 +118,52 @@ function templateCard(t) {
 
 /* ---------- Home ---------- */
 function initHome() {
+  // Hero gate: tap / swipe opens the doors, the kathputli couple drops in and dances
+  const gate = document.getElementById("gate");
+  if (gate) {
+    const hint = document.getElementById("gate-open");
+    const replay = document.getElementById("gate-replay");
+    const caption = document.getElementById("gate-caption");
+    const petals = document.getElementById("gate-petals");
+    let timer;
+    const open = () => {
+      if (gate.classList.contains("is-open")) return;
+      gate.classList.add("is-open");
+      caption.textContent = "That's how your guests will feel.";
+      replay.hidden = false;
+      if (!reduceMotion()) {
+        petals.innerHTML = Array.from({ length: 26 }, () => {
+          const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 220;
+          return `<span style="--tx:${(Math.cos(ang) * dist).toFixed(0)}px;--ty:${(Math.sin(ang) * dist + 160).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;--s:${(0.6 + Math.random() * 0.8).toFixed(2)};--d:${(2.4 + Math.random() * 2).toFixed(1)}s;--delay:${(0.4 + Math.random() * 0.6).toFixed(2)}s"></span>`;
+        }).join("");
+        timer = setTimeout(() => gate.classList.add("is-dancing"), 2300);
+      } else {
+        gate.classList.add("is-dancing");
+      }
+    };
+    const close = () => {
+      clearTimeout(timer);
+      gate.classList.remove("is-open", "is-dancing");
+      petals.innerHTML = "";
+      caption.textContent = "Your guests open a door, not a PDF.";
+      replay.hidden = true;
+      hint.focus({ preventScroll: true });
+    };
+    gate.addEventListener("click", open);
+    hint.addEventListener("click", e => { e.stopPropagation(); open(); });
+    replay.addEventListener("click", close);
+    let x0 = null, y0 = null;
+    gate.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    gate.addEventListener("touchend", e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 30 || dy < -30) open();
+      x0 = y0 = null;
+    });
+  }
+  if (!gate && !document.getElementById("hero-fan")) return;
   const fan = document.getElementById("hero-fan");
-  if (!fan) return;
+  if (fan) {
   const [c0, c1, c2] = [HERO_COUPLES[1] || ["Meera", "Kabir"], HERO_COUPLES[0], HERO_COUPLES[2] || ["Isha", "Rohan"]];
   fan.innerHTML =
     phone(miniInvite(findTemplate("gulabi"), 0, ...c0)) +
@@ -140,6 +184,8 @@ function initHome() {
         pair.classList.remove("is-out");
       }, 450);
     }, 3200);
+  }
+
   }
 
   // Marquee: built from the styles and regions in data.js
