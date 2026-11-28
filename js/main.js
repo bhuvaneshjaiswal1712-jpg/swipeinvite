@@ -99,7 +99,7 @@ function renderFooter() {
       </div>
       <div class="footer-bottom">
         <span>© ${new Date().getFullYear()} SwipeInvite. All rights reserved.</span>
-        <span class="footer-legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="terms.html#refunds">Refunds</a></span>
+        <span class="footer-legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="terms.html#refunds">Refunds</a><a href="admin.html" rel="nofollow">Team login</a></span>
       </div>
     </div>`;
 }
@@ -256,19 +256,6 @@ function initHome() {
     const f = pr.querySelector(".plan--featured");
     if (f) requestAnimationFrame(() => { pr.scrollLeft = f.offsetLeft - (pr.clientWidth - f.offsetWidth) / 2; });
   }
-  // Phones: a slim "Start your invite" bar once the visitor scrolls past the opening
-  const hero = document.querySelector(".hero");
-  if (hero && "IntersectionObserver" in window) {
-    const bar = document.createElement("div");
-    bar.className = "m-cta"; bar.hidden = true;
-    bar.innerHTML = '<span>Ready in 10 minutes</span><a class="btn btn--primary btn--sm" href="templates.html">Start your invite</a>';
-    document.body.appendChild(bar);
-    const endEl = document.querySelector(".cta-band") || document.querySelector("footer");
-    let pastHero = false, atEnd = false;
-    const sync = () => { bar.hidden = !(pastHero && !atEnd); };
-    new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }).observe(hero);
-    if (endEl) new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; sync(); }).observe(endEl);
-  }
   const talk = document.getElementById("talk-link");
   if (talk) talk.href = "custom.html";
 }
@@ -345,8 +332,29 @@ function initDetail() {
   }
 }
 
+/* ---------- Phones: app-style bottom tab bar ---------- */
+function renderTabbar() {
+  const page = (location.pathname.split("/").pop() || "index").replace(/\.html$/, "") || "index";
+  document.body.classList.add("pg-" + page);
+  // pages with their own bottom bar (editor, template detail) or no site chrome skip it
+  if (!document.getElementById("site-header") || ["details", "create", "demo", "template"].includes(page)) return;
+  const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const tab = (href, key, label, svg) => `<a href="${href}"${page === key ? ' aria-current="page"' : ""}>${svg}<span>${label}</span></a>`;
+  const bar = document.createElement("nav");
+  bar.className = "tabbar"; bar.setAttribute("aria-label", "Quick links");
+  bar.innerHTML =
+    tab("index.html", "index", "Home", ic('<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>')) +
+    tab("templates.html", "templates", "Designs", ic('<rect x="4" y="3.5" width="7" height="11" rx="1.6"/><rect x="13" y="3.5" width="7" height="7" rx="1.6"/><rect x="13" y="12.5" width="7" height="8" rx="1.6"/><rect x="4" y="16.5" width="7" height="4" rx="1.2"/>')) +
+    `<a class="tb-create" href="templates.html"><span class="tb-plus">${ic('<path d="M12 6v12M6 12h12"/>')}</span><span>Create</span></a>` +
+    tab("account.html", "account", "My invites", ic('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/>')) +
+    `<a href="${waLink("Hi SwipeInvite! I have a question about a wedding invite.")}" target="_blank" rel="noopener">${ic('<path d="M4.5 19.5 5.6 16A7.5 7.5 0 1 1 8.4 18.6z"/><path d="M9.2 9.4c.2 2.4 2.1 4.6 5.3 5.4l1-1.3-1.7-.9-.8.7c-1-.4-1.8-1.2-2.3-2.2l.7-.8-.8-1.8z"/>')}<span>Help</span></a>`;
+  document.body.appendChild(bar);
+  document.body.classList.add("has-tabbar");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   renderHeader();
+  renderTabbar();
   renderFooter();
   initHome();
   initTemplates();
