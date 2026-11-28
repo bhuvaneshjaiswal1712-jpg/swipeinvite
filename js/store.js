@@ -8,9 +8,12 @@
    ========================================================= */
 window.SIStore = (function () {
   const online = () => !!(typeof SUPABASE_URL !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY);
+  // The public key goes in "apikey"; a signed-in customer's own token (if any) goes in Authorization
   const head = (extra = {}) => {
-    const tok = (window.SIAuth && SIAuth.token) || SUPABASE_ANON_KEY;
-    return { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json", ...extra };
+    const h = { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", ...extra };
+    const tok = window.SIAuth && SIAuth.token;
+    if (tok) h.Authorization = "Bearer " + tok;
+    return h;
   };
   const slugify = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 40) || "invite";
   const code = () => Math.random().toString(36).slice(2, 6);

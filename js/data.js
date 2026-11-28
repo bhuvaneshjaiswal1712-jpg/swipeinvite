@@ -184,11 +184,13 @@ function waLink(text, number = WHATSAPP_NUMBER) {
 }
 
 /* ---------- Publishing customer invites ----------
-   Short links (/i/<name>) need a free Supabase project. Paste its
-   Project URL and anon public key here. While these are empty the site
-   runs in demo mode: the invite link carries the details inside it. */
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+   Short links (/i/<name>) and Google sign-in use the Supabase project
+   "swipeinvite". Only the public (publishable) key belongs here, never a secret key.
+   Empty these two to go back to demo mode (details packed inside the link). */
+const SUPABASE_URL = "https://xzffzlrczopdjorjlaon.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_ljMTaYtzSgO6IAZChyu-6g_kuMmCsJX";   // public key, safe in the browser
+// Turn on once Google is enabled in Supabase (Authentication → Sign In / Providers → Google)
+const GOOGLE_SIGNIN = false;
 
 /* ---------- Payment ----------
    DEMO_PAYMENT: true shows the demo checkout (no money moves).

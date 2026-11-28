@@ -5,7 +5,7 @@
    Until then SIAuth.enabled is false and the site works without accounts.
    ========================================================= */
 window.SIAuth = (function () {
-  const enabled = typeof SUPABASE_URL !== "undefined" && !!SUPABASE_URL && !!SUPABASE_ANON_KEY;
+  const enabled = typeof SUPABASE_URL !== "undefined" && !!SUPABASE_URL && !!SUPABASE_ANON_KEY && typeof GOOGLE_SIGNIN !== "undefined" && GOOGLE_SIGNIN;
   let client = null, user = null, token = null;
   const listeners = [];
   const emit = () => listeners.forEach(fn => { try { fn(user); } catch (e) {} });
