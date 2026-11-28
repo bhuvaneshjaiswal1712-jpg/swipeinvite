@@ -123,7 +123,7 @@ function templateCard(t) {
     </div>
     <div class="card-actions">
       <a class="btn btn--outline btn--sm" href="${esc(t.demo)}" target="_blank" rel="noopener">Live demo<span class="sr-only"> of ${esc(t.name)} (opens in new tab)</span></a>
-      <a class="btn btn--primary btn--sm" href="details.html?t=${t.slug}">Add your details<span class="sr-only"> for ${esc(t.name)}</span></a>
+      <a class="btn btn--primary btn--sm" href="details.html?t=${t.slug}">Personalise<span class="sr-only"> ${esc(t.name)}</span></a>
     </div>
   </article>`;
 }
@@ -206,7 +206,7 @@ function initHome() {
   const mq = document.getElementById("marquee-track");
   if (mq) mq.innerHTML = run + run;
 
-  document.getElementById("featured").innerHTML = TEMPLATES.filter(t => !t.soon).slice(0, 4).map(templateCard).join("");
+  document.getElementById("featured").innerHTML = TEMPLATES.filter(t => !t.soon).map(templateCard).join("");
 
   // Try your names
   const tryBox = document.getElementById("try-phone");
