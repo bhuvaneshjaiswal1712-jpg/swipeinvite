@@ -177,3 +177,16 @@ function prettyDate(iso, opts) {
 function waLink(text, number = WHATSAPP_NUMBER) {
   return `https://wa.me/${number}${text ? "?text=" + encodeURIComponent(text) : ""}`;
 }
+
+/* ---------- Publishing customer invites ----------
+   Short links (/i/<name>) need a free Supabase project. Paste its
+   Project URL and anon public key here. While these are empty the site
+   runs in demo mode: the invite link carries the details inside it. */
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+
+/* ---------- Payment ----------
+   DEMO_PAYMENT: true shows the demo checkout (no money moves).
+   DEMO_PRICE is used while a template's price still says [PRICE]. */
+const DEMO_PAYMENT = true;
+const DEMO_PRICE = 999;

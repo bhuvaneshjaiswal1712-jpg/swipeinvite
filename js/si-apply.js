@@ -1,0 +1,241 @@
+/* =========================================================
+   SwipeInvite: puts a customer's details into a template invite.
+   Loaded by every invites/<slug>/index.html (before its own script),
+   which calls  SI.config(CONFIG)  right after its CONFIG block.
+
+   Where the details come from:
+     ?preview=1  live preview while editing (this device's saved form)
+     #d=…        a published link with the details packed inside it
+     ?id=…       a short link (/i/<id>), loaded by /i/ from the database
+   With none of these the invite shows its normal demo text.
+   ========================================================= */
+(function () {
+  const slug = (location.pathname.match(/\/invites\/([^/]+)/) || [])[1];
+  const form = window.TEMPLATE_FORMS && TEMPLATE_FORMS[slug];
+  const P = new URLSearchParams(location.search);
+  let data = null;
+  try {
+    if (P.has("preview")) data = JSON.parse(localStorage.getItem("si-details-v3-" + slug) || "null");
+    else if (location.hash.startsWith("#d=")) data = JSON.parse(LZString.decompressFromEncodedURIComponent(location.hash.slice(3)));
+    else if (P.get("id")) {
+      data = JSON.parse(sessionStorage.getItem("si-inv-" + P.get("id")) || "null");
+      if (!data) { location.replace("/i/" + encodeURIComponent(P.get("id"))); }
+    }
+  } catch (e) { data = null; }
+
+  if (!form || !data) { window.SI = { config() {} }; return; }
+
+  const D = siDefaults(slug);
+  const v = { ...D, ...data };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // a value the couple actually set (not empty, not the starting value)
+  const val = k => { const x = v[k]; return x !== undefined && x !== "" && !same(x, D[k]) ? x : undefined; };
+  const put = (obj, path, x) => { if (x === undefined) return; const p = path.split("."); let o = obj; while (p.length > 1) { const k = p.shift(); o = o[k] = o[k] || {}; } o[p[0]] = x; };
+  const copy = (C, keys) => keys.forEach(k => put(C, k, val(k)));
+
+  // ---- date and time formats each template expects ----
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const parts = d => { const [y, m, dd] = d.split("-").map(Number); const w = new Date(Date.UTC(y, m - 1, dd)).getUTCDay(); return { y, m, dd, w }; };
+  const longDay = d => { const p = parts(d); return `${DAYS[p.w]}, ${p.dd} ${MON[p.m - 1]}`; };                 // Friday, 12 February
+  const longDayY = d => longDay(d) + " " + parts(d).y;                                                          // Friday, 12 February 2027
+  const shortDay = d => { const p = parts(d); return `${DAYS[p.w].slice(0, 3)}, ${p.dd} ${MON[p.m - 1].slice(0, 3)} ${p.y}`; }; // Fri, 12 Feb 2027
+  const fullDate = d => { const p = parts(d); return `${p.dd} ${MON[p.m - 1]} ${p.y}`; };                       // 15 January 2027
+  const t12 = t => { if (!t) return ""; let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")} ${ap}`; };
+  const iso = (d, t) => `${d}T${t || "00:00"}:00+05:30`;
+  const utc = (d, t, addH = 0) => new Date(new Date(iso(d, t)).getTime() + addH * 36e5).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const phone = p => { if (!p) return p; let x = String(p).replace(/\D/g, ""); if (x.length === 10) x = "91" + x; return x; };
+  const ceremony = C => { if (val("ceremonyDate")) C.weddingISO = iso(v.ceremonyDate, v.ceremonyTime || "19:00"); };
+  const common = C => {
+    ceremony(C);
+    if (val("rsvpBy")) C.rsvpBy = fullDate(v.rsvpBy);
+    if (val("rsvpPhone")) C.rsvpPhone = phone(v.rsvpPhone);
+    C.sample = false;
+  };
+  const listOn = k => (v[k] || []).filter(it => it.on !== false);
+  const filled = x => x !== undefined && x !== null && x !== "";
+
+  // tips list: keep the template's text for anything left blank; Hindi copy follows the English if changed
+  function mergeTips(base, baseHi = []) {
+    const out = [], outHi = [];
+    (v.know || []).forEach((it, i) => {
+      if (it.on === false) return;
+      const b = base[i] || ["", ""];
+      const e = [filled(it[0]) ? it[0] : b[0], filled(it[1]) ? it[1] : b[1]];
+      if (!e[0] && !e[1]) return;
+      out.push(e);
+      outHi.push(D.know[i] && same(it, D.know[i]) && baseHi[i] ? baseHi[i] : e);
+    });
+    return [out, outHi];
+  }
+
+  const ADAPT = {
+    udaipur(C) {
+      copy(C, ["bride", "groom", "dateLine", "city", "elders", "brideParents", "groomParents", "darshan", "families", "venueName", "venueAddr", "mapUrl"]);
+      common(C);
+      C.events.forEach((e, i) => {
+        const g = k => val(`events.${i}.${k}`);
+        if (g("name")) e.name = g("name");
+        if (g("short")) e.short = g("short");
+        if (g("where")) e.where = g("where");
+        if (g("dress")) e.dress = g("dress");
+        if (g("map")) e.map = g("map");
+        const d = g("date"), t = g("time");
+        if (d) e.day = longDay(d);
+        if (t) e.time = t12(t);
+        if (d) { e.start = utc(d, t || "12:00"); e.end = utc(d, t || "12:00", 3); }
+      });
+      if (v["events.4.show"] === "no") C.events[4].show = false;
+    },
+    rajput(C) {
+      copy(C, ["groom", "bride", "groomFull", "brideFull", "groomParents", "brideParents", "elders", "families", "dateLine", "venue", "venueAddr", "mapUrl"]);
+      common(C);
+      if (val("ceremonyDate")) {
+        const p = parts(v.ceremonyDate);
+        C.dateDay = String(p.dd); C.cerDay = DAYS[p.w]; C.cerMonth = `${MON[p.m - 1].slice(0, 3).toUpperCase()} ${p.y}`;
+        if (!val("dateLine")) C.dateLine = `${p.dd} · ${MON[p.m - 1]} · ${p.y}`;
+      }
+      if (val("ceremonyTime")) C.cerTime = t12(v.ceremonyTime);
+      if (val("events")) {
+        const old = C.events;
+        C.events = v.events.map((it, i) => ({ it, base: old[i] || { icon: "icon" + ((i % 6) + 1), hi: "" } })).filter(x => x.it.on !== false).map(({ it, base }) => {
+          const e = { ...base };
+          if (filled(it.n)) e.n = it.n;
+          if (filled(it.hi)) e.hi = it.hi; else if (filled(it.n) && it.n !== base.n) e.hi = it.n;
+          if (filled(it.where)) e.where = it.where;
+          if (filled(it.dress)) e.dress = it.dress;
+          if (filled(it.date)) {
+            e.start = `${it.date}T${it.time || "12:00"}`;
+            e.end = it.end ? `${it.date}T${it.end}` : new Date(new Date(e.start + ":00+05:30").getTime() + 2 * 36e5 + 19800000).toISOString().slice(0, 16);
+          }
+          return e;
+        });
+      }
+    },
+    vrindavan(C) {
+      copy(C, ["bride.name", "groom.name", "bride.full", "groom.full", "bride.parents", "groom.parents", "dates", "place", "families", "venue.name", "venue.addr", "venue.map"]);
+      common(C);
+      C.events.forEach((e, i) => {
+        const g = k => val(`events.${i}.${k}`);
+        ["name", "line", "where", "dress"].forEach(k => { if (g(k)) e[k] = g(k); });
+        const d = g("date"), t = g("time");
+        if (d) e.day = longDayY(d);
+        if (t) e.time = t12(t) + " onwards";
+        if (d) { e.start = iso(d, t || "12:00"); e.end = new Date(new Date(e.start).getTime() + 4 * 36e5 + 19800000).toISOString().slice(0, 19) + "+05:30"; }
+      });
+      if (v.musicChoice === "none") C.music = "";
+    },
+    kedarnath(C) {
+      copy(C, ["family", "groom", "bride", "groomFull", "brideFull", "groomParents", "brideParents", "elders", "dateLong", "place", "venue", "venueAddr", "mapUrl"]);
+      common(C);
+      // Hindi side: until translated, show the English the couple typed
+      if (C.hi) ["groom", "bride", "groomFull", "brideFull", "family", "groomParents", "elders", "place", "venue", "venueAddr", "rsvpBy"].forEach(k => { if (val(k) || (k === "rsvpBy" && val("rsvpBy"))) C.hi[k] = C[k]; });
+      if (val("events")) {
+        C.events = v.events.map((it, i) => ({ it, base: C.events[i] })).filter(x => x.it.on !== false && x.base).map(({ it, base }) => {
+          const e = { ...base };
+          if (filled(it.name) && it.name !== base.name) { e.name = it.name; e.hi = it.name; }
+          if (filled(it.where)) { e.where = it.where; e.whereHi = it.where; }
+          if (filled(it.dress)) { e.dress = it.dress; e.dressHi = it.dress; }
+          if (filled(it.hours)) e.hours = +it.hours;
+          if (filled(it.date)) { e.date = shortDay(it.date); e.dateHi = e.date; e.start = iso(it.date, it.time || "12:00"); }
+          if (filled(it.time)) { e.time = t12(it.time); e.timeHi = e.time; }
+          return e;
+        });
+      }
+      if (v.vowsMode === "custom" && val("vows")) {
+        const lines = v.vows.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 7);
+        C.vows = C.vows.map((old, i) => lines[i] ? [lines[i], lines[i]] : old);
+      }
+      if (val("route")) v.route.forEach((it, i) => {
+        const s = C.route.stops[i]; if (!s) return;
+        if (filled(it.name) && it.name !== s.name) { s.name = it.name; s.hi = it.name; }
+        if (filled(it.km)) { s.km = it.km; s.kmHi = it.km; }
+        if (filled(it.tip)) { s.tip = it.tip; s.tipHi = it.tip; }
+      });
+      if (val("know")) { const r = mergeTips(C.know, C.knowHi); C.know = r[0]; C.knowHi = r[1]; }
+      if (val("story")) {
+        const own = listOn("story").filter(it => it[0] || it[1]);
+        if (own.length) { C.story = C.story.map((old, i) => own[i] ? [own[i][0] || old[0], own[i][1] || old[1]] : old); C.storyHi = C.story.map((x, i) => own[i] ? x : C.storyHi[i]); }
+      }
+    },
+    kerala(C) {
+      copy(C, ["groom", "bride", "brideParents", "groomParents", "dateLong", "place", "venue", "venueAddr", "mapUrl"]);
+      common(C);
+      if (val("events")) {
+        C.events = v.events.map((it, i) => ({ it, base: C.events[i] })).filter(x => x.it.on !== false && x.base).map(({ it, base }) => {
+          const e = { ...base };
+          ["name", "where", "dress"].forEach(k => { if (filled(it[k])) e[k] = it[k]; });
+          if (filled(it.date) || filled(it.time)) {
+            const [od, ot] = base.when.split(" · ");
+            e.when = `${filled(it.date) ? shortDay(it.date).replace(/ \d{4}$/, "") : od} · ${filled(it.time) ? t12(it.time) : ot}`;
+          }
+          return e;
+        });
+      }
+      if (val("know")) C.know = mergeTips(C.know)[0];
+    }
+  };
+
+  // ---- text on the page: wording changes and notes ----
+  const pairs = [];
+  form.layers.forEach(L => (L.wording || []).forEach(([, orig], n) => {
+    const now = v[`w.${L.id}.${n}`];
+    if (now === undefined || now === orig) return;
+    const a = orig.split(" · "), b = String(now).split(" · ");
+    if (a.length > 1 && a.length === b.length) a.forEach((x, i) => x !== b[i] && pairs.push([x, b[i]]));
+    else pairs.push([orig, now]);
+  }));
+  const seen = new WeakMap();
+  function fixText(node) {
+    const t = node.nodeValue; if (!t || !t.trim() || seen.get(node) === t) return;
+    let out = t;
+    for (const [a, b] of pairs) {
+      if (out.trim() === a) out = out.replace(a, b);
+      else if (a.length >= 8 && out.includes(a) && !out.includes(b)) out = out.split(a).join(b);
+    }
+    if (out !== t) node.nodeValue = out;
+    seen.set(node, node.nodeValue);
+  }
+  function walk(root) {
+    if (!pairs.length) return;
+    if (root.nodeType === 3) return fixText(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) { const p = n.parentNode && n.parentNode.nodeName; if (p !== "SCRIPT" && p !== "STYLE") fixText(n); }
+  }
+  function notes() {
+    if (slug === "kerala" && val("note")) {
+      const box = document.querySelector("#note .ink"); if (!box) return;
+      const ps = box.querySelectorAll(":scope > p");
+      ps.forEach((p, i) => { if (i === 0) p.textContent = v.note; else p.remove(); });
+    }
+    if (slug === "kedarnath") {
+      if (val("note")) {
+        ["n1", "n2", "n3"].forEach((k, i) => {
+          const p = document.querySelector(`#note [data-t="${k}"]`); if (!p) return;
+          p.removeAttribute("data-t");
+          if (i === 0) p.textContent = v.note; else p.remove();
+        });
+      }
+      if (val("noteSign")) { const s = document.querySelector('#note [data-t="nSig"]'); if (s) { s.removeAttribute("data-t"); s.textContent = v.noteSign; } }
+    }
+  }
+
+  window.SI = {
+    data: v,
+    config(C) {
+      try { (ADAPT[slug] || (() => {}))(C); } catch (e) { console.warn("SwipeInvite: could not apply details", e); }
+    }
+  };
+
+  const css = document.createElement("style");
+  css.textContent = ".sample{display:none!important}";
+  document.head.appendChild(css);
+  function start() {
+    notes(); walk(document.body);
+    new MutationObserver(ms => ms.forEach(m => {
+      if (m.type === "characterData") fixText(m.target);
+      m.addedNodes && m.addedNodes.forEach(walk);
+    })).observe(document.body, { subtree: true, childList: true, characterData: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();

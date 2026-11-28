@@ -160,7 +160,7 @@
                      ["Answer 3", "Regretfully unable to attend"], ["Message box", "Blessings for the couple"], ["Seal hint", "Press the royal seal"], ["After sending", "Hukum, we await you"]) },
         { id: "thanks", title: "Thank you", sub: "The closing page with your names and families.",
           fields: [F("families", "Family names", "text", { ph: "The Rathore & Bhati families" })],
-          wording: W(["Hindi line", "आपकी उपस्थिति ही हमारा सौभाग्य है"], ["English line", "Your presence is our greatest blessing"]) }
+          wording: W(["Hindi line 1", "आपकी उपस्थिति ही"], ["Hindi line 2", "हमारा सौभाग्य है"], ["English line", "Your presence is our greatest blessing"]) }
       ]
     },
 
@@ -210,7 +210,7 @@
           wording: W(["Heading", "The venue"], ["Button", "Open in Maps"]) },
         { id: "rsvp", title: "RSVP", sub: "Guests choose the functions they'll join and reply on WhatsApp.",
           fields: rsvpFields("25 January 2027", "+91 98765 43210"),
-          wording: W(["Above date", "Kindly reply by"], ["Question", "Will you join us?"], ["Guests label", "Guests including you"], ["Functions label", "Joining for"], ["Reply greeting", "Radhe Radhe! 🙏"]) },
+          wording: W(["Above date", "Kindly reply by"], ["Question", "Will you join us?"], ["Guests label", "Guests including you"], ["Functions label", "Joining for"]) },
         { id: "closing", title: "Closing", sub: "A last blessing with your family names.",
           fields: [F("families", "Signed by (families)", "text", { ph: "The Bansal & Mittal families" })],
           wording: W(["Greeting", "राधे राधे"], ["Line", "With love and blessings,"], ["Button", "Back to the darshan"]) }
@@ -364,7 +364,7 @@
           wording: W(["Heading", "The celebrations"], ["Line", "Swipe through the days. Tap a card for time and place."]) },
         { id: "route", title: "See the route", sub: "A map card with the venue, and a temple elephant guests tap for blessings.",
           fields: venueFields(["venue", "venueAddr", "mapUrl"], ["Lakeside Heritage Resort", "Kumarakom, Kottayam, Kerala"]),
-          wording: W(["Heading", "See the route"], ["Button", "open in Maps"], ["Tap hint", "Tap the elephant for blessings"]) },
+          wording: W(["Heading (first words)", "See the"], ["Heading (highlighted word)", "route"], ["Button", "open in Maps"], ["Tap hint", "Tap the elephant for blessings"]) },
         { id: "note", title: "A note from us", sub: "A personal letter from the two of you, signed with your names.",
           fields: [
             F("note", "Your note", "textarea", { rows: 5, def: "We grew up a few backwater bends apart and somehow found each other in a city far from home. It means the world to bring you back to where we began, to the palms, the lamps and the slow water. Come hungry for sadya, ready to dance, and stay for the stories." })
@@ -388,5 +388,17 @@
           wording: W(["Heading", "The countdown begins"], ["Labels", "days · hours · mins · secs"], ["Tap hint", "Tap the floating lamps to light them"]) }
       ]
     }
+  };
+
+  // Starting value of every field for a template (shared by the form and the invites)
+  window.siDefaults = function (slug) {
+    const form = window.TEMPLATE_FORMS[slug], d = {};
+    if (!form) return d;
+    form.layers.forEach(L => {
+      L.fields.forEach(f => { d[f.k] = f.def !== undefined ? JSON.parse(JSON.stringify(f.def)) : ""; });
+      (L.wording || []).forEach(([, text], n) => { d[`w.${L.id}.${n}`] = text; });
+    });
+    d.extraNotes = "";
+    return d;
   };
 })();

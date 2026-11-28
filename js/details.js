@@ -2,7 +2,8 @@
    SwipeInvite: "Add your details" (details.html?t=slug)
    Builds the form from TEMPLATE_FORMS[slug] (js/template-forms.js):
    one step per page ("layer") of that invite, then a review step.
-   Details are saved on the device and sent on WhatsApp for now.
+   A live preview of the couple's own invite updates as they type.
+   The last step takes payment (demo for now) and publishes their link.
    ========================================================= */
 (function () {
   const t = findShowcase(new URLSearchParams(location.search).get("t"));
@@ -15,23 +16,30 @@
 
   // ---- data (nested keys like "bride.name" are stored flat) ----
   const clone = v => JSON.parse(JSON.stringify(v));
-  let d = {};
   const wKey = (L, n) => `w.${L.id}.${n}`;
-  layers.forEach(L => {
-    L.fields.forEach(f => { d[f.k] = f.def !== undefined ? clone(f.def) : ""; });
-    (L.wording || []).forEach(([, text], n) => { d[wKey(L, n)] = text; });
-  });
-  d.extraNotes = "";
+  const DEF = siDefaults(t.slug);
+  let d = clone(DEF);
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved) Object.keys(saved).forEach(k => { if (k in d) d[k] = saved[k]; });
   } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };
+  // ---- live preview of their own invite ----
+  const previewSrc = `invites/${t.slug}/?preview=1`;
+  let pvTimer = 0;
+  function refreshPreview(now) {
+    clearTimeout(pvTimer);
+    pvTimer = setTimeout(() => {
+      document.querySelectorAll("iframe.live-frame").forEach(f => { if (f.offsetParent !== null || f.dataset.always) f.src = previewSrc + "&r=" + Date.now(); });
+      document.querySelectorAll(".pv-status").forEach(el => el.textContent = "Updated");
+    }, now ? 0 : 1100);
+    document.querySelectorAll(".pv-status").forEach(el => el.textContent = "Updating…");
+  }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} refreshPreview(); };
 
   // ---- side card ----
   document.title = `Add your details: ${t.name} – SwipeInvite`;
   $("tpl-label").textContent = `Design: ${t.name}`;
-  $("side-cover").src = t.cover;
+  $("live-frame").src = previewSrc;
   $("side-name").textContent = t.name;
   $("side-tags").textContent = `${t.region} · ${t.style}`;
   $("side-price").textContent = t.price;
@@ -60,7 +68,7 @@
     if (f.type === "choice") {
       return `<fieldset class="field choice${hidden}" data-wrap="${f.k}"><legend>${esc(f.label)}</legend><div class="choice-row">${
         f.options.map(([v, l]) => `<label class="choice-opt"><input type="radio" name="${id}" value="${esc(v)}" data-k="${f.k}"${d[f.k] === v ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")
-      }</div></fieldset>`;
+      }</div>${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}</fieldset>`;
     }
     if (f.type === "list") return `<div class="list-wrap" data-list="${f.k}">${listHTML(f)}</div>`;
     return `<div class="field${f.half ? " half" : ""}${hidden}" data-wrap="${f.k}"><label for="${id}">${esc(f.label)}${optTag(f)}</label>${input(f, d[f.k], id, `data-k="${f.k}"${desc}`)}${hint}</div>`;
@@ -113,20 +121,53 @@
     </fieldset>`).join("") + `
     <fieldset class="form-step" data-step="${TOTAL}">
       <p class="layer-tag">Last step</p>
-      <h2 tabindex="-1">Check &amp; <em>send</em></h2>
-      <p class="sub">Look everything over. When you send it, our team builds your ${esc(t.name)} invite and shares a preview link.</p>
+      <h2 tabindex="-1">Check &amp; <em>pay</em></h2>
+      <p class="sub">Your invite is ready. Check the details below and in the preview, then pay to get the link you share with your guests.</p>
       <div class="review" id="review"></div>
-      <div class="field"><label for="extraNotes">Anything else? <span class="optional">(optional)</span></label><textarea id="extraNotes" rows="3" data-k="extraNotes" placeholder="Special requests, colours, a family member to mention…">${esc(d.extraNotes)}</textarea></div>
-      <div class="send-row">
-        <a class="btn btn--primary" id="send" target="_blank" rel="noopener">Send details on WhatsApp</a>
-        <button class="btn btn--outline" type="button" id="copy">Copy all details</button>
-      </div>
-      <p class="note" id="copy-note" role="status">Your details are saved on this device, so you can come back and change them any time.</p>
+      <section class="pay" id="pay" aria-labelledby="pay-h">
+        <header class="pay-head"><h3 id="pay-h">Payment</h3>${DEMO_PAYMENT ? '<span class="demo-badge">Demo · no money is charged</span>' : ""}</header>
+        <div class="pay-sum"><span>${esc(t.name)} animated invite<small>Every page, your own link, unlimited guests</small></span><b id="pay-amt"></b></div>
+        <fieldset class="choice"><legend>Pay with</legend><div class="choice-row">
+          <label class="choice-opt"><input type="radio" name="paym" value="rzp" checked><span>UPI apps, cards &amp; netbanking</span></label>
+          <label class="choice-opt"><input type="radio" name="paym" value="upi"><span>Scan UPI QR</span></label>
+        </div></fieldset>
+        <div class="pay-panel" data-panel="rzp">
+          <p class="note">Secure checkout by Razorpay: Google Pay, PhonePe, Paytm, any card, netbanking or wallet.</p>
+          <button class="btn btn--primary" type="button" id="pay-rzp">Pay <span class="amt"></span></button>
+        </div>
+        <div class="pay-panel" data-panel="upi" hidden>
+          <div class="upi-box">
+            <div class="qr" id="upi-qr" aria-label="Demo UPI QR code"></div>
+            <div>
+              <p class="label">Pay to UPI ID</p>
+              <p class="upi-id">swipeinvite@demo</p>
+              <p class="note">Amount: <b class="amt"></b>. After paying, enter the 12-digit UPI reference (UTR) from your payment app.</p>
+              <div class="field"><label for="utr">UPI reference number</label><input id="utr" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="12 digits"></div>
+              <p class="error" id="utr-err" role="alert" hidden>Please enter the 12-digit reference number.</p>
+              <button class="btn btn--primary" type="button" id="pay-upi">I've paid</button>
+            </div>
+          </div>
+        </div>
+        <p class="note pay-help">Questions before paying? <a href="${waLink(`Hi SwipeInvite! I have a question about the ${t.name} invite.`)}" target="_blank" rel="noopener">Chat with us on WhatsApp</a></p>
+      </section>
+      <section class="done" id="done" hidden aria-live="polite">
+        <p class="label">Payment received${DEMO_PAYMENT ? " (demo)" : ""}</p>
+        <h3>Your invite is live</h3>
+        <p class="sub">Share this link with your guests on WhatsApp. It opens your ${esc(t.name)} invite on any phone.</p>
+        <div class="link-row"><input id="final-link" readonly aria-label="Your invite link"><button class="btn btn--outline btn--sm" type="button" id="copy-link">Copy</button></div>
+        <p class="note" id="link-note" role="status"></p>
+        <div class="send-row">
+          <a class="btn btn--primary" id="share-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
+          <a class="btn btn--outline" id="open-final" target="_blank" rel="noopener">Open my invite</a>
+        </div>
+        <p class="note">Order <b id="order-id"></b>. Want to change something? Edit any page, then press <b>Update my link</b> here. There's no extra charge.</p>
+        <button class="btn btn--outline btn--sm" type="button" id="republish">Update my link</button>
+      </section>
     </fieldset>`;
 
   const layerList = $("layer-list");
   layerList.innerHTML = layers.map((L, n) => `<li><button type="button" data-go="${n + 1}"><span class="n">${n + 1}</span>${esc(L.title)}</button></li>`).join("") +
-    `<li><button type="button" data-go="${TOTAL}"><span class="n">✓</span>Check &amp; send</button></li>`;
+    `<li><button type="button" data-go="${TOTAL}"><span class="n">✓</span>Check &amp; pay</button></li>`;
 
   // ---- events ----
   const listField = k => layers.flatMap(L => L.fields).find(f => f.k === k);
@@ -238,7 +279,7 @@
         rows.length ? `<dl>${rows.map(r => `<div${r.list ? ' class="li"' : ""}><dt>${esc(r.label)}</dt><dd>${esc(r.value || "")}</dd></div>`).join("")}</dl>` : `<p class="empty">Nothing added yet. We'll keep the design's wording.</p>`
       }</section>`;
     }).join("");
-    $("send").href = waLink(buildMessage());
+
   }
 
   // ---- steps ----
@@ -257,7 +298,7 @@
     $("bar").style.width = (step / TOTAL * 100) + "%";
     $("progress").setAttribute("aria-valuenow", step);
     $("progress").setAttribute("aria-valuemax", TOTAL);
-    $("step-count").textContent = step < TOTAL ? `Page ${step} of ${layers.length} · ${layers[step - 1].title}` : "Last step · Check & send";
+    $("step-count").textContent = step < TOTAL ? `Page ${step} of ${layers.length} · ${layers[step - 1].title}` : "Last step · Check & pay";
     layerList.querySelectorAll("button").forEach(b => {
       const g = +b.dataset.go;
       b.classList.toggle("is-current", g === step);
@@ -294,11 +335,119 @@
   back.addEventListener("click", () => go(step - 1));
   document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) tryGo(+g.dataset.go); });
 
-  $("copy").addEventListener("click", async () => {
-    const msg = buildMessage();
-    try { await navigator.clipboard.writeText(msg); $("copy-note").textContent = "Copied. Paste it into WhatsApp or an email to us."; }
-    catch (e) { $("copy-note").textContent = "Couldn't copy automatically. Use the WhatsApp button instead."; }
+  // ---- payment (demo) and publishing ----
+  const ORDER = "si-order-" + t.slug;
+  const priceNum = parseInt(String(t.price).replace(/[^\d]/g, ""), 10) || DEMO_PRICE;
+  const amount = "₹" + priceNum.toLocaleString("en-IN");
+  $("pay-amt").textContent = amount;
+  document.querySelectorAll("#pay .amt").forEach(el => el.textContent = amount);
+  const diff = () => Object.fromEntries(Object.keys(d).filter(k => JSON.stringify(d[k]) !== JSON.stringify(DEF[k])).map(k => [k, d[k]]));
+  const coupleNames = () => {
+    const pick = k => (d[k] || "").trim();
+    const b = pick("bride") || pick("bride.name"), g = pick("groom") || pick("groom.name");
+    return [b, g].filter(Boolean).join(" ") || t.name;
+  };
+
+  document.querySelectorAll('input[name="paym"]').forEach(r => r.addEventListener("change", () => {
+    document.querySelectorAll(".pay-panel").forEach(p => p.hidden = p.dataset.panel !== r.value);
+    if (r.value === "upi") drawQR();
+  }));
+  let qrDone = false;
+  function drawQR() {
+    if (qrDone) return; qrDone = true;
+    const box = $("upi-qr");
+    const s = document.createElement("script");
+    s.src = "invites/udaipur/assets/qrcode.js";
+    s.onload = () => {
+      try {
+        // Demo QR: plain text, NOT a payable UPI link, so nobody can send real money to it.
+        const q = qrcode(0, "M"); q.addData(`SWIPEINVITE DEMO PAYMENT - NOT REAL - ${amount}`); q.make();
+        box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      } catch (e) { box.textContent = "QR"; }
+    };
+    document.head.appendChild(s);
+  }
+
+  // Demo checkout window (stands in for Razorpay until a real account is connected)
+  const dlg = $("checkout");
+  $("pay-rzp").addEventListener("click", () => {
+    dlg.querySelectorAll(".ck-amt").forEach(el => el.textContent = amount);
+    dlg.querySelectorAll(".ck-step").forEach(x => x.hidden = x.dataset.s !== "pick");
+    dlg.showModal();
   });
+  dlg.addEventListener("click", e => {
+    const m = e.target.closest("[data-method]");
+    if (m) {
+      dlg.querySelector(".ck-method").textContent = m.dataset.method;
+      dlg.querySelectorAll(".ck-step").forEach(x => x.hidden = x.dataset.s !== "confirm");
+      dlg.querySelector("#ck-pay").focus();
+    }
+    if (e.target.closest("[data-close]")) dlg.close();
+    if (e.target.closest("#ck-back")) dlg.querySelectorAll(".ck-step").forEach(x => x.hidden = x.dataset.s !== "pick");
+  });
+  $("ck-pay").addEventListener("click", async () => {
+    dlg.querySelectorAll(".ck-step").forEach(x => x.hidden = x.dataset.s !== "busy");
+    await new Promise(r => setTimeout(r, 1600));
+    dlg.querySelectorAll(".ck-step").forEach(x => x.hidden = x.dataset.s !== "ok");
+    await new Promise(r => setTimeout(r, 1100));
+    dlg.close();
+    paid({ method: "Razorpay · " + dlg.querySelector(".ck-method").textContent });
+  });
+  $("pay-upi").addEventListener("click", async () => {
+    const utr = $("utr").value.replace(/\D/g, "");
+    if (utr.length !== 12) { $("utr-err").hidden = false; $("utr").focus(); return; }
+    $("utr-err").hidden = true;
+    const b = $("pay-upi"); b.disabled = true; b.textContent = "Checking payment…";
+    await new Promise(r => setTimeout(r, 1500));
+    b.disabled = false; b.textContent = "I've paid";
+    paid({ method: "UPI QR", utr });
+  });
+
+  async function paid(info) {
+    const order = { id: "SI-" + Date.now().toString(36).toUpperCase().slice(-6), amount: priceNum, demo: DEMO_PAYMENT, at: new Date().toISOString(), ...info };
+    await publish(order);
+  }
+  async function publish(order) {
+    const note = $("link-note");
+    try {
+      const res = await SIStore.publish(t.slug, diff(), coupleNames(), order);
+      const saved = { order, link: res.link, short: res.short };
+      try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
+      showDone(saved, res.short ? "" : "Demo link: it holds your details inside it, so it's long. Short links like swipeinvite.vercel.app/i/your-names switch on once the site's database is connected.");
+    } catch (e) {
+      $("pay").hidden = false; $("done").hidden = true;
+      alertBox(e.message);
+    }
+  }
+  function alertBox(msg) { const n = $("link-note"); n.textContent = msg; }
+  function showDone(saved, msg) {
+    $("pay").hidden = true; $("done").hidden = false;
+    $("final-link").value = saved.link;
+    $("open-final").href = saved.link;
+    $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`You're invited! 💌 Open our wedding invitation: ${saved.link}`);
+    $("order-id").textContent = saved.order.id;
+    $("link-note").textContent = msg || "";
+    $("done").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
+  }
+  $("copy-link").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("final-link").value); $("link-note").textContent = "Link copied."; }
+    catch (e) { $("final-link").select(); $("link-note").textContent = "Press Ctrl+C (or long-press) to copy."; }
+  });
+  $("republish").addEventListener("click", async () => {
+    const saved = JSON.parse(localStorage.getItem(ORDER) || "null"); if (!saved) return;
+    $("republish").textContent = "Updating…";
+    await publish(saved.order);
+    $("republish").textContent = "Update my link";
+    $("link-note").textContent = "Updated. Share this new link with your guests." ;
+  });
+  // already paid on this device? show the link instead of payment
+  try { const saved = JSON.parse(localStorage.getItem(ORDER) || "null"); if (saved) { $("pay").hidden = true; $("done").hidden = false; $("final-link").value = saved.link; $("open-final").href = saved.link; $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`You're invited! 💌 Open our wedding invitation: ${saved.link}`); $("order-id").textContent = saved.order.id; } } catch (e) {}
+
+  // ---- phone-size preview (opens over the page) ----
+  const pv = $("pv-sheet");
+  $("pv-open").addEventListener("click", () => { $("pv-frame").src = previewSrc + "&r=" + Date.now(); pv.showModal(); });
+  pv.addEventListener("click", e => { if (e.target.closest("[data-close]")) pv.close(); });
+  $("pv-reload").addEventListener("click", () => refreshPreview(true));
 
   go(1, false);
 })();
