@@ -1,24 +1,30 @@
 /* =========================================================
-   SwipeInvite — "Add your details" (details.html?t=slug)
-   The couple fills in their details for one of your templates.
-   For now the details are sent to you on WhatsApp; saving them
-   online and auto-filling the invite can be added later.
+   SwipeInvite: "Add your details" (details.html?t=slug)
+   Builds the form from TEMPLATE_FORMS[slug] (js/template-forms.js):
+   one step per page ("layer") of that invite, then a review step.
+   Details are saved on the device and sent on WhatsApp for now.
    ========================================================= */
 (function () {
   const t = findShowcase(new URLSearchParams(location.search).get("t"));
-  const KEY = "si-details-" + t.slug;
-  const STEPS = ["The couple", "Functions", "Extras", "Review"];
+  const form = TEMPLATE_FORMS[t.slug];
   const $ = id => document.getElementById(id);
-  let step = 1;
+  const KEY = "si-details-v2-" + t.slug;
+  const layers = form.layers;
+  const TOTAL = layers.length + 1;
+  const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const blankEvents = ["Haldi", "Mehndi", "Sangeet", "Wedding", "Reception"]
-    .map(name => ({ name, date: "", time: "", venue: "", map: "", dress: "" }));
-  let d = { bride: "", groom: "", brideFamily: "", groomFamily: "", date: "", city: "", message: "",
-            events: blankEvents, rsvpPhone: "", language: "English", song: "", notes: "" };
-  try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) d = { ...d, ...saved }; } catch (e) {}
+  // ---- data (nested keys like "bride.name" are stored flat) ----
+  const clone = v => JSON.parse(JSON.stringify(v));
+  let d = {};
+  layers.forEach(L => L.fields.forEach(f => { d[f.k] = f.def !== undefined ? clone(f.def) : ""; }));
+  d.extraNotes = "";
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved) Object.keys(saved).forEach(k => { if (k in d) d[k] = saved[k]; });
+  } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };
 
-  // ---- Side card ----
+  // ---- side card ----
   document.title = `Add your details: ${t.name} – SwipeInvite`;
   $("tpl-label").textContent = `Design: ${t.name}`;
   $("side-cover").src = t.cover;
@@ -26,121 +32,244 @@
   $("side-tags").textContent = `${t.region} · ${t.style}`;
   $("side-price").textContent = t.price;
   $("side-demo").href = t.demo;
+  $("intro").textContent = form.intro;
 
-  // ---- Simple fields ----
-  document.querySelectorAll("[data-k]").forEach(inp => {
-    inp.value = d[inp.dataset.k] || inp.value;
-    inp.addEventListener("input", () => { d[inp.dataset.k] = inp.value; save(); });
-    inp.addEventListener("change", () => { d[inp.dataset.k] = inp.value; save(); });
-  });
+  // ---- field rendering ----
+  const fid = (k, i, sub) => "f-" + (k + (i != null ? "-" + i + "-" + sub : "")).replace(/[^a-z0-9-]/gi, "_");
+  const optTag = f => f.req ? "" : ` <span class="optional">(optional)</span>`;
 
-  // ---- Functions ----
-  const box = $("events");
-  function drawEvents() {
-    box.innerHTML = d.events.map((e, i) => `
-      <div class="event-box" data-i="${i}">
-        <header><b>${esc(e.name || "New function")}</b><button class="link-btn" type="button" data-remove="${i}">Remove<span class="sr-only"> ${esc(e.name)}</span></button></header>
-        <div class="two">
-          <div class="field"><label for="ev-name-${i}">Function</label><input id="ev-name-${i}" data-ek="name" value="${esc(e.name)}" placeholder="Sangeet"></div>
-          <div class="field"><label for="ev-dress-${i}">Dress code</label><input id="ev-dress-${i}" data-ek="dress" value="${esc(e.dress)}" placeholder="Traditional"></div>
-        </div>
-        <div class="two">
-          <div class="field"><label for="ev-date-${i}">Date</label><input id="ev-date-${i}" type="date" data-ek="date" value="${esc(e.date)}"></div>
-          <div class="field"><label for="ev-time-${i}">Time</label><input id="ev-time-${i}" type="time" data-ek="time" value="${esc(e.time)}"></div>
-        </div>
-        <div class="field"><label for="ev-venue-${i}">Venue name &amp; address</label><input id="ev-venue-${i}" data-ek="venue" value="${esc(e.venue)}" placeholder="The Lake Palace, Udaipur"></div>
-        <div class="field"><label for="ev-map-${i}">Google Maps link <span class="opt">(optional)</span></label><input id="ev-map-${i}" data-ek="map" type="url" value="${esc(e.map)}" placeholder="https://maps.app.goo.gl/…"></div>
-      </div>`).join("");
+  function input(f, val, id, attrs) {
+    const ph = f.ph ? ` placeholder="${esc(f.ph)}"` : "";
+    const req = f.req ? " required aria-required=\"true\"" : "";
+    if (f.type === "textarea") return `<textarea id="${id}" rows="${f.rows || 3}"${ph}${req} ${attrs}>${esc(val)}</textarea>`;
+    if (f.type === "select") return `<select id="${id}" ${attrs}>${f.options.map(o => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+    const type = { tel: "tel", url: "url", date: "date", time: "time", number: "number" }[f.type] || "text";
+    const extra = f.type === "tel" ? ' inputmode="tel"' : f.type === "number" ? ' min="1" max="12" inputmode="numeric"' : "";
+    return `<input id="${id}" type="${type}" value="${esc(val)}"${ph}${req}${extra} ${attrs}>`;
   }
-  box.addEventListener("input", e => {
-    const b = e.target.closest(".event-box"); if (!b || !e.target.dataset.ek) return;
-    d.events[+b.dataset.i][e.target.dataset.ek] = e.target.value;
-    if (e.target.dataset.ek === "name") b.querySelector("header b").textContent = e.target.value || "New function";
-    save();
-  });
-  box.addEventListener("click", e => {
-    const r = e.target.closest("[data-remove]"); if (!r) return;
-    d.events.splice(+r.dataset.remove, 1); drawEvents(); save();
-  });
-  $("add-event").addEventListener("click", () => {
-    d.events.push({ name: "", date: "", time: "", venue: "", map: "", dress: "" });
-    drawEvents(); save();
-    box.querySelector(".event-box:last-child input")?.focus();
-  });
-  drawEvents();
 
-  // ---- Photos (preview only) ----
-  let photoCount = 0;
-  $("photos").addEventListener("change", e => {
-    const files = [...e.target.files].slice(0, 6);
-    photoCount = files.length;
-    $("photo-grid").innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}">`).join("");
+  function fieldHTML(f) {
+    const id = fid(f.k);
+    const hidden = f.when && d[f.when.k] !== f.when.eq ? " hidden" : "";
+    const hint = f.hint ? `<p class="hint" id="${id}-h">${esc(f.hint)}</p>` : "";
+    const desc = f.hint ? ` aria-describedby="${id}-h"` : "";
+    if (f.type === "choice") {
+      return `<fieldset class="field choice${hidden}" data-wrap="${f.k}"><legend>${esc(f.label)}</legend><div class="choice-row">${
+        f.options.map(([v, l]) => `<label class="choice-opt"><input type="radio" name="${id}" value="${esc(v)}" data-k="${f.k}"${d[f.k] === v ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")
+      }</div></fieldset>`;
+    }
+    if (f.type === "list") return `<div class="list-wrap" data-list="${f.k}">${listHTML(f)}</div>`;
+    return `<div class="field${f.half ? " half" : ""}${hidden}" data-wrap="${f.k}"><label for="${id}">${esc(f.label)}${optTag(f)}</label>${input(f, d[f.k], id, `data-k="${f.k}"${desc}`)}${hint}</div>`;
+  }
+
+  function listHTML(f) {
+    const items = d[f.k];
+    return items.map((it, i) => {
+      const canToggle = f.toggle || (f.toggleOnly || []).includes(i);
+      const off = it.on === false;
+      const title = it[f.title] || `${f.itemName || "Item"} ${i + 1}`;
+      const head = `<header><b>${it.page ? `<span class="page-tag">${esc(it.page)}</span>` : ""}${esc(title || "Untitled")}</b>${
+        canToggle ? `<label class="incl"><input type="checkbox" data-on="${i}"${off ? "" : " checked"}> Include</label>` :
+        !f.fixed ? `<button class="link-btn" type="button" data-del="${i}">Remove<span class="sr-only"> ${esc(title)}</span></button>` : ""}</header>`;
+      const body = f.item.map(sf => {
+        const id = fid(f.k, i, sf.k);
+        const hint = sf.hint ? `<p class="hint">${esc(sf.hint)}</p>` : "";
+        return `<div class="field${sf.half ? " half" : ""}"><label for="${id}">${esc(sf.label)}</label>${input(sf, it[sf.k] ?? "", id, `data-lk="${f.k}" data-li="${i}" data-ls="${sf.k}"`)}${hint}</div>`;
+      }).join("");
+      return `<div class="event-box${off ? " is-off" : ""}">${head}<div class="grid2">${body}</div></div>`;
+    }).join("") + (!f.fixed && (!f.max || items.length < f.max) ? `<button class="btn btn--outline btn--sm" type="button" data-add="${f.k}">${esc(f.add || "+ Add")}</button>` : "");
+  }
+
+  // ---- build steps ----
+  const stepsEl = $("steps");
+  stepsEl.innerHTML = layers.map((L, n) => `
+    <fieldset class="form-step" data-step="${n + 1}">
+      <p class="layer-tag">Page ${n + 1} of the invite</p>
+      <h2 tabindex="-1">${esc(L.title)}</h2>
+      <p class="sub">${esc(L.sub)}</p>
+      <p class="error" role="alert" hidden></p>
+      <div class="grid2">${L.fields.map(fieldHTML).join("")}</div>
+    </fieldset>`).join("") + `
+    <fieldset class="form-step" data-step="${TOTAL}">
+      <p class="layer-tag">Last step</p>
+      <h2 tabindex="-1">Check &amp; <em>send</em></h2>
+      <p class="sub">Look everything over. When you send it, our team builds your ${esc(t.name)} invite and shares a preview link.</p>
+      <div class="review" id="review"></div>
+      <div class="field"><label for="extraNotes">Anything else? <span class="optional">(optional)</span></label><textarea id="extraNotes" rows="3" data-k="extraNotes" placeholder="Special requests, colours, a family member to mention…">${esc(d.extraNotes)}</textarea></div>
+      <div class="send-row">
+        <a class="btn btn--primary" id="send" target="_blank" rel="noopener">Send details on WhatsApp</a>
+        <button class="btn btn--outline" type="button" id="copy">Copy all details</button>
+      </div>
+      <p class="note" id="copy-note" role="status">Your details are saved on this device, so you can come back and change them any time.</p>
+    </fieldset>`;
+
+  const layerList = $("layer-list");
+  layerList.innerHTML = layers.map((L, n) => `<li><button type="button" data-go="${n + 1}"><span class="n">${n + 1}</span>${esc(L.title)}</button></li>`).join("") +
+    `<li><button type="button" data-go="${TOTAL}"><span class="n">✓</span>Check &amp; send</button></li>`;
+
+  // ---- events ----
+  const listField = k => layers.flatMap(L => L.fields).find(f => f.k === k);
+  function redrawList(k) {
+    const wrap = stepsEl.querySelector(`[data-list="${CSS.escape(k)}"]`);
+    wrap.innerHTML = listHTML(listField(k));
+  }
+  function applyWhen() {
+    layers.forEach(L => L.fields.forEach(f => {
+      if (!f.when) return;
+      const w = stepsEl.querySelector(`[data-wrap="${CSS.escape(f.k)}"]`);
+      if (w) w.hidden = d[f.when.k] !== f.when.eq;
+    }));
+  }
+  function onInput(e) {
+    const el = e.target;
+    if (el.dataset.k) { d[el.dataset.k] = el.value; if (el.type === "radio") applyWhen(); save(); return; }
+    if (el.dataset.lk) {
+      const k = el.dataset.lk, i = +el.dataset.li, s = el.dataset.ls;
+      d[k][i][s] = el.value; save();
+      const f = listField(k);
+      if (s === f.title) { const b = el.closest(".event-box").querySelector("header b"); b.lastChild.textContent = el.value || "Untitled"; }
+      return;
+    }
+    if (el.dataset.on != null) {
+      const box = el.closest(".list-wrap"), k = box.dataset.list;
+      d[k][+el.dataset.on].on = el.checked;
+      el.closest(".event-box").classList.toggle("is-off", !el.checked); save();
+    }
+  }
+  stepsEl.addEventListener("input", onInput);
+  stepsEl.addEventListener("change", onInput);
+  stepsEl.addEventListener("click", e => {
+    const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]");
+    if (add) {
+      const f = listField(add.dataset.add);
+      d[f.k].push(Object.fromEntries([...f.item.map(s => [s.k, ""]), ["on", true]]));
+      redrawList(f.k); save();
+      const boxes = stepsEl.querySelectorAll(`[data-list="${CSS.escape(f.k)}"] .event-box`);
+      boxes[boxes.length - 1].querySelector("input,textarea")?.focus();
+    }
+    if (del) {
+      const k = del.closest(".list-wrap").dataset.list;
+      d[k].splice(+del.dataset.del, 1); redrawList(k); save();
+    }
   });
 
-  // ---- Review + WhatsApp message ----
-  const fmtDate = s => { if (!s) return ""; const x = new Date(s + "T00:00"); return isNaN(x) ? s : x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+  // ---- formatting ----
+  const fmtDate = s => { if (!s) return ""; const x = new Date(s + "T00:00"); return isNaN(x) ? s : x.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
   const fmtTime = s => { if (!s) return ""; const [h, m] = s.split(":"); const x = new Date(); x.setHours(+h, +m); return x.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); };
-  const evs = () => d.events.filter(e => e.name);
+  const show = (f, v) => {
+    if (v == null || v === "") return "";
+    if (f.type === "date") return fmtDate(v);
+    if (f.type === "time") return fmtTime(v);
+    if (f.type === "choice") return (f.options.find(o => o[0] === v) || [, v])[1];
+    return String(v);
+  };
+  const visible = f => !f.when || d[f.when.k] === f.when.eq;
+
+  // Each page as label/value rows (also used for the WhatsApp text)
+  function pageRows(L) {
+    const rows = [];
+    L.fields.filter(visible).forEach(f => {
+      if (f.type === "list") {
+        d[f.k].forEach(it => {
+          if (it.on === false) return;
+          const title = it[f.title];
+          const BARE = ["date", "time", "where", "line", "1", "0", "hi"];
+          const rest = f.item.filter(s => s.k !== f.title).map(s => {
+            const v = show(s, it[s.k]); if (!v) return "";
+            if (s.k === "hours") return v + " hrs";
+            if (s.k === "end") return "till " + v;
+            return BARE.includes(s.k) ? v : `${s.label}: ${v}`;
+          }).filter(Boolean);
+          if (title || rest.length) rows.push({ list: true, label: title || "Untitled", value: rest.join(" · ") });
+        });
+      } else {
+        const v = show(f, d[f.k]);
+        if (v) rows.push({ label: f.label, value: v });
+      }
+    });
+    return rows;
+  }
 
   function buildMessage() {
-    const L = [`Hi SwipeInvite! Here are my details for the *${t.name}* invite.`, "",
-      `*Couple:* ${d.bride} & ${d.groom}`];
-    if (d.brideFamily) L.push(`*Bride's parents:* ${d.brideFamily}`);
-    if (d.groomFamily) L.push(`*Groom's parents:* ${d.groomFamily}`);
-    if (d.date) L.push(`*Wedding date:* ${fmtDate(d.date)}`);
-    if (d.city) L.push(`*City:* ${d.city}`);
-    if (d.message) L.push(`*Message:* ${d.message}`);
-    if (evs().length) {
-      L.push("", "*Functions:*");
-      evs().forEach(e => L.push(`• ${e.name}: ${[fmtDate(e.date), fmtTime(e.time), e.venue, e.dress && "Dress: " + e.dress, e.map].filter(Boolean).join(" | ")}`));
-    }
-    L.push("");
-    if (d.rsvpPhone) L.push(`*RSVP number:* ${d.rsvpPhone}`);
-    L.push(`*Language:* ${d.language}`);
-    if (d.song) L.push(`*Song:* ${d.song}`);
-    if (photoCount) L.push(`*Photos:* ${photoCount} (sending next)`);
-    if (d.notes) L.push(`*Notes:* ${d.notes}`);
+    const L = [`Hi SwipeInvite! Here are my details for the *${t.name}* invite.`];
+    layers.forEach((layer, n) => {
+      const rows = pageRows(layer);
+      if (!rows.length) return;
+      L.push("", `*${n + 1}. ${layer.title}*`);
+      rows.forEach(r => L.push(r.list ? `• ${r.label}${r.value ? ": " + r.value : ""}` : `${r.label}: ${r.value}`));
+    });
+    if (d.extraNotes) L.push("", `*Notes:* ${d.extraNotes}`);
     return L.join("\n");
   }
 
   function drawReview() {
-    const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : "";
-    $("review").innerHTML =
-      row("Couple", `${d.bride} & ${d.groom}`) +
-      row("Bride's parents", d.brideFamily) + row("Groom's parents", d.groomFamily) +
-      row("Wedding date", fmtDate(d.date)) + row("City", d.city) + row("Message", d.message) +
-      (evs().length ? `<div class="review-wide"><dt>Functions</dt><dd><ul>${evs().map(e =>
-        `<li><b>${esc(e.name)}</b> ${esc([fmtDate(e.date), fmtTime(e.time), e.venue].filter(Boolean).join(" · "))}</li>`).join("")}</ul></dd></div>` : "") +
-      row("RSVP number", d.rsvpPhone) + row("Language", d.language) + row("Song", d.song) +
-      row("Photos", photoCount ? `${photoCount} selected` : "") + row("Notes", d.notes);
+    $("review").innerHTML = layers.map((layer, n) => {
+      const rows = pageRows(layer);
+      return `<section class="review-page"><header><h3><span class="n">${n + 1}</span>${esc(layer.title)}</h3><button class="link-btn" type="button" data-go="${n + 1}">Edit<span class="sr-only"> ${esc(layer.title)}</span></button></header>${
+        rows.length ? `<dl>${rows.map(r => `<div${r.list ? ' class="li"' : ""}><dt>${esc(r.label)}</dt><dd>${esc(r.value || "")}</dd></div>`).join("")}</dl>` : `<p class="empty">Nothing added yet. We'll keep the design's wording.</p>`
+      }</section>`;
+    }).join("");
     $("send").href = waLink(buildMessage());
   }
 
-  // ---- Steps ----
+  // ---- steps ----
+  let step = 1;
+  let seen = new Set([1]);
+  try { seen = new Set([1, ...(JSON.parse(localStorage.getItem(KEY + "-seen")) || [])]); } catch (e) {}
   const back = $("back"), next = $("next");
-  function show(focus) {
-    document.querySelectorAll(".form-step").forEach(s => s.classList.toggle("is-active", +s.dataset.step === step));
-    $("bar").style.width = (step / STEPS.length * 100) + "%";
+  function missing(n) {
+    const L = layers[n - 1]; if (!L) return [];
+    return L.fields.filter(f => f.req && visible(f) && !String(d[f.k] || "").trim());
+  }
+  function go(n, focus = true) {
+    step = Math.max(1, Math.min(TOTAL, n));
+    seen.add(step); try { localStorage.setItem(KEY + "-seen", JSON.stringify([...seen])); } catch (e) {}
+    stepsEl.querySelectorAll(".form-step").forEach(s => s.classList.toggle("is-active", +s.dataset.step === step));
+    $("bar").style.width = (step / TOTAL * 100) + "%";
     $("progress").setAttribute("aria-valuenow", step);
-    $("step-count").textContent = `Step ${step} of ${STEPS.length} · ${STEPS[step - 1]}`;
+    $("progress").setAttribute("aria-valuemax", TOTAL);
+    $("step-count").textContent = step < TOTAL ? `Page ${step} of ${layers.length} · ${layers[step - 1].title}` : "Last step · Check & send";
+    layerList.querySelectorAll("button").forEach(b => {
+      const g = +b.dataset.go;
+      b.classList.toggle("is-current", g === step);
+      b.toggleAttribute("aria-current", g === step);
+      b.classList.toggle("is-done", g < TOTAL && g !== step && seen.has(g) && !missing(g).length);
+    });
     back.style.visibility = step === 1 ? "hidden" : "visible";
-    next.hidden = step === STEPS.length;
-    if (step === STEPS.length) drawReview();
+    next.hidden = step === TOTAL;
+    next.textContent = step === TOTAL - 1 ? "Review" : "Next page";
+    if (step === TOTAL) drawReview();
     if (focus) {
-      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      document.querySelector(".form-step.is-active h2")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" });
+      stepsEl.querySelector(".form-step.is-active h2")?.focus({ preventScroll: true });
     }
   }
-  next.addEventListener("click", () => {
-    if (step === 1 && (!d.bride.trim() || !d.groom.trim())) {
-      $("name-err").hidden = false;
-      (d.bride.trim() ? $("groom") : $("bride")).focus();
-      return;
+  function tryGo(n) {
+    // moving forward past a page with missing required fields stops on that page
+    for (let s = step; s < n; s++) {
+      const miss = missing(s);
+      if (miss.length) {
+        if (s !== step) go(s, false);
+        const err = stepsEl.querySelector(`.form-step[data-step="${s}"] .error`);
+        const names = miss.map(f => f.label.replace(/^./, c => c.toLowerCase()));
+        err.textContent = `Please add ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0]} to continue.`;
+        err.hidden = false;
+        $(fid(miss[0].k))?.focus();
+        return;
+      }
+      stepsEl.querySelector(`.form-step[data-step="${s}"] .error`).hidden = true;
     }
-    $("name-err").hidden = true;
-    step = Math.min(step + 1, STEPS.length); show(true);
+    go(n);
+  }
+  next.addEventListener("click", () => tryGo(step + 1));
+  back.addEventListener("click", () => go(step - 1));
+  document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) tryGo(+g.dataset.go); });
+
+  $("copy").addEventListener("click", async () => {
+    const msg = buildMessage();
+    try { await navigator.clipboard.writeText(msg); $("copy-note").textContent = "Copied. Paste it into WhatsApp or an email to us."; }
+    catch (e) { $("copy-note").textContent = "Couldn't copy automatically. Use the WhatsApp button instead."; }
   });
-  back.addEventListener("click", () => { step = Math.max(step - 1, 1); show(true); });
-  $("edit").addEventListener("click", () => { step = 1; show(true); });
-  show(false);
+
+  go(1, false);
 })();
