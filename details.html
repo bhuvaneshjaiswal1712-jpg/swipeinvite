@@ -32,14 +32,18 @@
       </form>
 
       <aside class="details-side">
-        <div class="details-card">
-          <div class="phone"><div class="screen"><img class="cover-img" id="side-cover" alt=""></div></div>
-          <div>
-            <p class="label">Your design</p>
+        <div class="live">
+          <div class="live-phone"><iframe class="live-frame" id="live-frame" title="Live preview of your invite" loading="lazy"></iframe></div>
+          <div class="live-info">
+            <p class="label">Live preview</p>
             <h3 id="side-name"></h3>
             <p class="tags" id="side-tags"></p>
             <p class="price" id="side-price"></p>
-            <a class="btn btn--outline btn--sm" id="side-demo" target="_blank" rel="noopener">View live demo</a>
+            <p class="note">Your changes appear here as you type. Tap and swipe inside the phone to see every page. <span class="pv-status" aria-live="polite"></span></p>
+            <div class="live-btns">
+              <button class="btn btn--outline btn--sm" type="button" id="pv-reload">Restart preview</button>
+              <a class="link-btn" id="side-demo" target="_blank" rel="noopener">See the original demo</a>
+            </div>
           </div>
         </div>
         <nav class="layer-nav" aria-label="Pages of this invite">
@@ -51,10 +55,42 @@
     </section>
   </main>
 
+  <button class="pv-fab" type="button" id="pv-open">Preview my invite</button>
+
+  <dialog class="pv-sheet" id="pv-sheet" aria-label="Preview of your invite">
+    <div class="pv-bar"><b>Your invite</b><button class="link-btn" type="button" data-close>Close</button></div>
+    <iframe class="pv-frame" id="pv-frame" title="Preview of your invite"></iframe>
+  </dialog>
+
+  <dialog class="checkout" id="checkout" aria-labelledby="ck-title">
+    <div class="ck-head">
+      <div><b id="ck-title">SwipeInvite</b><span>Secure checkout · <span class="ck-amt"></span></span></div>
+      <button class="ck-x" type="button" data-close aria-label="Close">×</button>
+    </div>
+    <p class="ck-demo">Demo checkout. No money will be charged.</p>
+    <div class="ck-step" data-s="pick">
+      <p class="ck-label">Choose how to pay</p>
+      <button type="button" class="ck-opt" data-method="UPI"><b>UPI</b><span>Google Pay, PhonePe, Paytm, BHIM</span></button>
+      <button type="button" class="ck-opt" data-method="Card"><b>Card</b><span>Visa, Mastercard, RuPay</span></button>
+      <button type="button" class="ck-opt" data-method="Netbanking"><b>Netbanking</b><span>All major banks</span></button>
+      <button type="button" class="ck-opt" data-method="Wallet"><b>Wallet</b><span>Paytm, Mobikwik, Amazon Pay</span></button>
+    </div>
+    <div class="ck-step" data-s="confirm" hidden>
+      <p class="ck-label">Paying with <b class="ck-method"></b></p>
+      <p class="ck-note">In the live site this opens your UPI app or bank page. In this demo, just press Pay.</p>
+      <button type="button" class="btn btn--primary ck-pay" id="ck-pay">Pay <span class="ck-amt"></span></button>
+      <button type="button" class="link-btn" id="ck-back">Choose another way</button>
+    </div>
+    <div class="ck-step ck-center" data-s="busy" hidden><div class="ck-ring" aria-hidden="true"></div><p role="status">Processing payment…</p></div>
+    <div class="ck-step ck-center" data-s="ok" hidden><div class="ck-tick" aria-hidden="true">✓</div><p role="status">Payment successful</p></div>
+  </dialog>
+
   <footer id="site-footer"></footer>
   <script src="js/data.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/lz-string.min.js"></script>
   <script src="js/template-forms.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/details.js"></script>
 </body>
 </html>
