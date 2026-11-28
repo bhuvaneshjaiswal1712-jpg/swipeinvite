@@ -4,12 +4,16 @@
    prices, WhatsApp number, templates, demo invite text.
    ========================================================= */
 
-// ---- Your prices (change these) ----
+// ---- Your plans and prices (change these) ----
+// A template's plan is set by how many pages it has:
+//   Classic   = 4–5 pages      Signature = 6 or more pages
+// Customizable is a fully custom invite: customers request a quote.
 const PLANS = {
-  essential: { name: "Essential", price: "₹[PRICE]" },
-  signature: { name: "Signature", price: "₹[PRICE]" },
-  bespoke:   { name: "Bespoke",   price: "Custom quote" }
+  classic:   { name: "Classic",      pages: "4–5 pages",       price: "₹[PRICE]" },
+  signature: { name: "Signature",    pages: "6 or more pages", price: "₹[PRICE]" },
+  custom:    { name: "Customizable", pages: "Any pages",       price: "On request" }
 };
+const planFor = pages => (pages <= 5 ? "classic" : "signature");
 
 // ---- WhatsApp number for orders and "Talk to us" (country code, no + or spaces) ----
 const WHATSAPP_NUMBER = "91XXXXXXXXXX";
@@ -100,31 +104,31 @@ const BUILTIN_TEMPLATES = [
 // =========================================================
 const TEMPLATES = [
   {
-    slug: "udaipur", name: "Udaipur", style: "Royal", region: "Rajasthani", price: "₹[PRICE]",
+    slug: "udaipur", name: "Udaipur", style: "Royal", region: "Rajasthani", pages: 10, price: "",
     opening: "Touch the sun",
     blurb: "A sunrise on the lake: guests touch the sun to begin, then drift past boats, swans, a jhoola and every function.",
     demo: "invites/udaipur/", cover: "assets/covers/udaipur.webp"
   },
   {
-    slug: "rajput", name: "Rajput", style: "Royal", region: "Rajasthani", price: "₹[PRICE]",
+    slug: "rajput", name: "Rajput", style: "Royal", region: "Rajasthani", pages: 8, price: "",
     opening: "Tap the seal",
     blurb: "A velvet envelope with a peacock wax seal. Break the seal and the palace celebrations unfold.",
     demo: "invites/rajput/", cover: "assets/covers/rajput.webp"
   },
   {
-    slug: "vrindavan", name: "Vrindavan", style: "Devotional", region: "North Indian", price: "₹[PRICE]",
+    slug: "vrindavan", name: "Vrindavan", style: "Devotional", region: "North Indian", pages: 10, price: "",
     opening: "Ring the bell",
     blurb: "Ring the temple bell and the curtain parts on a Krishna-themed celebration, with flute music and lotus ponds.",
     demo: "invites/vrindavan/", cover: "assets/covers/vrindavan.webp"
   },
   {
-    slug: "kedarnath", name: "Kedarnath", style: "Devotional", region: "Pahadi", price: "₹[PRICE]",
+    slug: "kedarnath", name: "Kedarnath", style: "Devotional", region: "Pahadi", pages: 12, price: "",
     opening: "Tap the doors",
     blurb: "Silver temple doors in the Himalayas open to a divine celebration, in Hindi or English.",
     demo: "invites/kedarnath/", cover: "assets/covers/kedarnath.webp"
   },
   {
-    slug: "kerala", name: "Kerala", style: "Traditional", region: "South Indian", price: "₹[PRICE]",
+    slug: "kerala", name: "Kerala", style: "Traditional", region: "South Indian", pages: 10, price: "",
     opening: "Tap the doors",
     blurb: "Carved teak doors open onto the backwaters, with snake boats, temple elephants and brass lamps.",
     demo: "invites/kerala/", cover: "assets/covers/kerala.webp"
@@ -137,6 +141,7 @@ const TEMPLATES = [
   { slug: "kesar",  name: "Kesar",  style: "Traditional", region: "Marathi",    price: "", soon: true,
     blurb: "Saffron, paithani silk and a brass samai lamp.", cover: "assets/covers/kesar.webp" }
 ];
+TEMPLATES.forEach(t => { if (!t.soon) { t.plan = t.plan || planFor(t.pages); t.price = PLANS[t.plan].price; } });
 function findShowcase(slug) {
   const live = TEMPLATES.filter(t => !t.soon);
   return live.find(t => t.slug === slug) || live[0];
