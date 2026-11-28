@@ -340,6 +340,7 @@ button,a,input{font:inherit;color:inherit}
  <canvas id="dust" aria-hidden="true"></canvas>
 </main>
 
+<script src="../../js/lz-string.min.js"></script><script src="../../js/template-forms.js"></script><script src="../../js/si-apply.js"></script>
 <script src="assets/qrcode.js"></script>
 <script>
 {
@@ -356,6 +357,8 @@ const CONFIG={sample:true,bride:'Riddhi',groom:'Arjun',dateLine:'12 – 14 Febru
   {name:'Baraat',short:'Baraat',day:'Saturday, 13 February',time:'5:30 in the evening',start:'20270213T120000Z',end:'20270213T143000Z',where:'Gangaur Ghat, Udaipur',dress:'Safas for gentlemen, festive poshak',map:'https://maps.google.com/?q=Gangaur+Ghat+Udaipur'},
   {name:'Pheras',short:'Pheras',day:'Saturday, 13 February',time:'8:30 at night',start:'20270213T150000Z',end:'20270213T183000Z',where:'Jag Mandir Island Palace',dress:'Royal Indian formal',map:'https://maps.google.com/?q=Jag+Mandir+Udaipur'},
   {name:'Reception',short:'Reception',day:'Sunday, 14 February',time:'7:30 in the evening',start:'20270214T140000Z',end:'20270214T180000Z',where:'Durbar Hall, The Pichola Palace',dress:'Black tie or Indo-western',map:'https://maps.google.com/?q=Lake+Pichola+Udaipur',show:true}]};
+window.SI&&SI.config(CONFIG);
+
 /* set show:false on the Reception to remove its page and RSVP option */
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
