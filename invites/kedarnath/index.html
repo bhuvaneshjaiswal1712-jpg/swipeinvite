@@ -537,6 +537,7 @@ footer .s{font-size:.8rem;opacity:.6;margin-top:10px;font-style:italic}
 <footer><div class="deva" style="font-size:1.3rem;color:var(--gold2)">॥ हर हर महादेव ॥</div><div style="margin-top:6px"><span data-t="withLove">With love,</span> <span data-k="groom"></span> &amp; <span data-k="bride"></span></div><div class="s" id="sample"></div></footer>
 </main>
 
+<script src="../../js/lz-string.min.js"></script><script src="../../js/template-forms.js"></script><script src="../../js/si-apply.js"></script>
 <script>
 /* ================= CONFIG: edit all invite text here ================= */
 const CONFIG={
@@ -615,6 +616,8 @@ const CONFIG={
     ["Temple etiquette","Please dress modestly for the Vivah, remove footwear at the temple, and follow the priests' guidance near the sacred fire."]
   ]
 };
+window.SI&&SI.config(CONFIG);
+
 /* ===================================================================== */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
