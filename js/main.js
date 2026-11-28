@@ -27,6 +27,7 @@ function renderHeader() {
         <a href="index.html#how">How it works</a>
         <a href="index.html#pricing">Pricing</a>
         <a href="index.html#faq">FAQ</a>
+        <a class="nav-account" href="account.html"${cur("account.html")}><span class="acc-ic" aria-hidden="true"></span><span class="acc-label">My invites</span></a>
         <a class="btn btn--primary btn--sm" href="templates.html">Start your invite</a>
       </nav>
     </div>`;
@@ -41,6 +42,17 @@ function renderHeader() {
   nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setOpen(false)));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("is-open")) { setOpen(false); btn.focus(); } });
   document.addEventListener("click", e => { if (nav.classList.contains("is-open") && !el.contains(e.target)) setOpen(false); });
+  // show the signed-in customer's photo or initial on "My invites"
+  if (window.SIAuth && SIAuth.enabled) {
+    const acc = el.querySelector(".nav-account .acc-ic");
+    const paint = () => {
+      if (!SIAuth.user) { acc.removeAttribute("style"); acc.textContent = ""; return; }
+      const pic = SIAuth.avatar();
+      if (pic) acc.style.backgroundImage = `url("${pic}")`; else acc.textContent = (SIAuth.name()[0] || "").toUpperCase();
+      acc.classList.add("is-user");
+    };
+    SIAuth.onChange(paint); SIAuth.ready.then(paint);
+  }
   const onScroll = () => el.classList.toggle("is-scrolled", window.scrollY > 8);
   window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 }

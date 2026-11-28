@@ -10,8 +10,17 @@
   const form = TEMPLATE_FORMS[t.slug];
   const $ = id => document.getElementById(id);
   const KEY = "si-details-v3-" + t.slug;
-  const layers = form.layers;
+  const pages = form.layers;                       // the real pages of the invite
+  // Quick start: only the essentials from every page, so the invite is ready in a minute
+  const essentials = [];
+  pages.forEach(L => L.fields.forEach(f => {
+    if ((f.req || /^ceremonyTime$/.test(f.k)) && !essentials.some(e => e.k === f.k)) essentials.push(f);
+  }));
+  const quick = { id: "quick", quick: true, title: "Quick start", fields: essentials,
+    sub: "Just the essentials. Every other page already has beautiful wording, so your invite is ready as soon as these are in." };
+  const layers = [quick, ...pages];
   const TOTAL = layers.length + 1;
+  const thumb = L => L.quick ? t.cover : `assets/pages/${t.slug}-${L.id}.webp`;
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---- data (nested keys like "bride.name" are stored flat) ----
@@ -34,7 +43,18 @@
     }, now ? 0 : 1100);
     document.querySelectorAll(".pv-status").forEach(el => el.textContent = "Updating…");
   }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} refreshPreview(); };
+  // ---- saving: this device always; the customer's account when signed in ----
+  let cloudTimer = 0;
+  function showSaved(text) { const el = $("save-state"); if (el) { el.textContent = text; el.classList.add("is-on"); } }
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(d)); localStorage.setItem(KEY + "-at", String(Date.now())); } catch (e) {}
+    showSaved("Saved");
+    refreshPreview();
+    if (window.SIAuth && SIAuth.user) {
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(async () => { if (await SIStore.saveDraft(t.slug, diff())) showSaved("Saved to your account"); }, 1500);
+    }
+  };
 
   // ---- side card ----
   document.title = `Add your details: ${t.name} – SwipeInvite`;
@@ -60,8 +80,8 @@
     return `<input id="${id}" type="${type}" value="${esc(val)}"${ph}${req}${extra} ${attrs}>`;
   }
 
-  function fieldHTML(f) {
-    const id = fid(f.k);
+  function fieldHTML(f, L) {
+    const id = (L && L.quick ? "q" : "") + fid(f.k);
     const hidden = f.when && d[f.when.k] !== f.when.eq ? " hidden" : "";
     const hint = f.hint ? `<p class="hint" id="${id}-h">${esc(f.hint)}</p>` : "";
     const desc = f.hint ? ` aria-describedby="${id}-h"` : "";
@@ -111,13 +131,30 @@
   // ---- build steps ----
   const stepsEl = $("steps");
   stepsEl.innerHTML = layers.map((L, n) => `
-    <fieldset class="form-step" data-step="${n + 1}">
-      <p class="layer-tag">Page ${n + 1} of the invite</p>
-      <h2 tabindex="-1">${esc(L.title)}</h2>
-      <p class="sub">${esc(L.sub)}</p>
+    <fieldset class="form-step${L.quick ? " form-step--quick" : ""}" data-step="${n + 1}">
+      <div class="step-head">
+        <img class="step-thumb" data-src="${esc(thumb(L))}" alt="" width="72" height="128">
+        <div>
+          <p class="layer-tag">${L.quick ? "Start here · about 1 minute" : `Page ${n} of ${pages.length} in your invite`}</p>
+          <h2 tabindex="-1">${esc(L.title)}</h2>
+          <p class="sub">${esc(L.sub)}</p>
+        </div>
+      </div>
       <p class="error" role="alert" hidden></p>
-      ${L.fields.length ? `<div class="grid2">${L.fields.map(fieldHTML).join("")}</div>` : `<p class="note">Nothing to fill in here. You can still change the words below.</p>`}
+      ${L.fields.length ? `<div class="grid2">${L.fields.map(f => fieldHTML(f, L)).join("")}</div>` : `<p class="note">Nothing to fill in here. You can still change the words below.</p>`}
       ${wordingHTML(L)}
+      ${L.quick ? `
+      <div class="quick-done">
+        <p><b>That's all you need.</b> Want to add functions, family names, notes or change any words? Go page by page. Or go straight to payment.</p>
+        <div class="quick-btns">
+          <button class="btn btn--primary" type="button" data-go="2">Personalise each page</button>
+          <button class="btn btn--outline" type="button" data-go="${TOTAL}">Skip to Check &amp; pay</button>
+        </div>
+      </div>
+      <div class="signin-nudge" id="signin-nudge" hidden>
+        <p><b>Save your invite to your account.</b> Sign in with Google and come back from any phone, any time.</p>
+        <button class="btn btn--outline btn--sm g-btn" type="button" data-signin><span class="g" aria-hidden="true">G</span>Continue with Google</button>
+      </div>` : ""}
     </fieldset>`).join("") + `
     <fieldset class="form-step" data-step="${TOTAL}">
       <p class="layer-tag">Last step</p>
@@ -166,8 +203,11 @@
     </fieldset>`;
 
   const layerList = $("layer-list");
-  layerList.innerHTML = layers.map((L, n) => `<li><button type="button" data-go="${n + 1}"><span class="n">${n + 1}</span>${esc(L.title)}</button></li>`).join("") +
+  layerList.innerHTML = layers.map((L, n) => `<li><button type="button" data-go="${n + 1}"><span class="n">${L.quick ? "★" : n}</span>${esc(L.title)}</button></li>`).join("") +
     `<li><button type="button" data-go="${TOTAL}"><span class="n">✓</span>Check &amp; pay</button></li>`;
+  const strip = $("page-strip");
+  if (strip) strip.innerHTML = layers.map((L, n) => `<button type="button" data-go="${n + 1}" aria-label="${esc(L.title)}">${L.quick ? "★ Start" : n}</button>`).join("") +
+    `<button type="button" data-go="${TOTAL}" aria-label="Check and pay">Pay</button>`;
 
   // ---- events ----
   const listField = k => layers.flatMap(L => L.fields).find(f => f.k === k);
@@ -178,8 +218,7 @@
   function applyWhen() {
     layers.forEach(L => L.fields.forEach(f => {
       if (!f.when) return;
-      const w = stepsEl.querySelector(`[data-wrap="${CSS.escape(f.k)}"]`);
-      if (w) w.hidden = d[f.when.k] !== f.when.eq;
+      stepsEl.querySelectorAll(`[data-wrap="${CSS.escape(f.k)}"]`).forEach(w => { w.hidden = d[f.when.k] !== f.when.eq; });
     }));
   }
   function onInput(e) {
@@ -262,7 +301,7 @@
 
   function buildMessage() {
     const L = [`Hi SwipeInvite! Here are my details for the *${t.name}* invite.`];
-    layers.forEach((layer, n) => {
+    pages.forEach((layer, n) => {
       const rows = pageRows(layer);
       if (!rows.length) return;
       L.push("", `*${n + 1}. ${layer.title}*`);
@@ -273,9 +312,9 @@
   }
 
   function drawReview() {
-    $("review").innerHTML = layers.map((layer, n) => {
+    $("review").innerHTML = pages.map((layer, n) => {
       const rows = pageRows(layer);
-      return `<section class="review-page"><header><h3><span class="n">${n + 1}</span>${esc(layer.title)}</h3><button class="link-btn" type="button" data-go="${n + 1}">Edit<span class="sr-only"> ${esc(layer.title)}</span></button></header>${
+      return `<section class="review-page"><header><h3><span class="n">${n + 1}</span>${esc(layer.title)}</h3><button class="link-btn" type="button" data-go="${n + 2}">Edit<span class="sr-only"> ${esc(layer.title)}</span></button></header>${
         rows.length ? `<dl>${rows.map(r => `<div${r.list ? ' class="li"' : ""}><dt>${esc(r.label)}</dt><dd>${esc(r.value || "")}</dd></div>`).join("")}</dl>` : `<p class="empty">Nothing added yet. We'll keep the design's wording.</p>`
       }</section>`;
     }).join("");
@@ -295,19 +334,33 @@
     step = Math.max(1, Math.min(TOTAL, n));
     seen.add(step); try { localStorage.setItem(KEY + "-seen", JSON.stringify([...seen])); } catch (e) {}
     stepsEl.querySelectorAll(".form-step").forEach(s => s.classList.toggle("is-active", +s.dataset.step === step));
+    // the same field can sit on Quick start and on its page: show the latest value on both
+    stepsEl.querySelectorAll(".form-step.is-active [data-k]").forEach(el => {
+      const v = d[el.dataset.k];
+      if (el.type === "radio") el.checked = el.value === v;
+      else if (document.activeElement !== el && el.value !== (v ?? "")) el.value = v ?? "";
+    });
+    const img = stepsEl.querySelector(".form-step.is-active .step-thumb");
+    if (img && !img.src) img.src = img.dataset.src;
     $("bar").style.width = (step / TOTAL * 100) + "%";
     $("progress").setAttribute("aria-valuenow", step);
     $("progress").setAttribute("aria-valuemax", TOTAL);
-    $("step-count").textContent = step < TOTAL ? `Page ${step} of ${layers.length} · ${layers[step - 1].title}` : "Last step · Check & pay";
+    $("step-count").textContent = step === 1 ? "Quick start · the essentials" : step < TOTAL ? `Page ${step - 1} of ${pages.length} · ${layers[step - 1].title}` : "Last step · Check & pay";
     layerList.querySelectorAll("button").forEach(b => {
       const g = +b.dataset.go;
       b.classList.toggle("is-current", g === step);
       b.toggleAttribute("aria-current", g === step);
       b.classList.toggle("is-done", g < TOTAL && g !== step && seen.has(g) && !missing(g).length);
     });
+    if (strip) strip.querySelectorAll("button").forEach(b => {
+      const g = +b.dataset.go;
+      b.classList.toggle("is-current", g === step);
+      b.classList.toggle("is-done", g < TOTAL && g !== step && seen.has(g) && !missing(g).length);
+      if (g === step) b.scrollIntoView({ block: "nearest", inline: "center", behavior: RM ? "auto" : "smooth" });
+    });
     back.style.visibility = step === 1 ? "hidden" : "visible";
     next.hidden = step === TOTAL;
-    next.textContent = step === TOTAL - 1 ? "Review" : "Next page";
+    next.textContent = step === 1 ? "Personalise pages" : step === TOTAL - 1 ? "Check & pay" : "Next page";
     if (step === TOTAL) drawReview();
     if (focus) {
       window.scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" });
@@ -324,7 +377,7 @@
         const names = miss.map(f => f.label.replace(/^./, c => c.toLowerCase()));
         err.textContent = `Please add ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0]} to continue.`;
         err.hidden = false;
-        $(fid(miss[0].k))?.focus();
+        $((s === 1 ? "q" : "") + fid(miss[0].k))?.focus();
         return;
       }
       stepsEl.querySelector(`.form-step[data-step="${s}"] .error`).hidden = true;
@@ -410,8 +463,9 @@
   async function publish(order) {
     const note = $("link-note");
     try {
-      const res = await SIStore.publish(t.slug, diff(), coupleNames(), order);
-      const saved = { order, link: res.link, short: res.short };
+      const prev = JSON.parse(localStorage.getItem(ORDER) || "null");
+      const res = await SIStore.publish(t.slug, diff(), coupleNames(), order, prev && prev.id);
+      const saved = { order, link: res.link, short: res.short, id: res.id, template: t.slug, names: coupleNames() };
       try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
       showDone(saved, res.short ? "" : "Demo link: it holds your details inside it, so it's long. Short links like swipeinvite.vercel.app/i/your-names switch on once the site's database is connected.");
     } catch (e) {
@@ -438,7 +492,8 @@
     $("republish").textContent = "Updating…";
     await publish(saved.order);
     $("republish").textContent = "Update my link";
-    $("link-note").textContent = "Updated. Share this new link with your guests." ;
+    const now = JSON.parse(localStorage.getItem(ORDER) || "null");
+    $("link-note").textContent = now && now.short ? "Updated. Your guests will see the changes on the same link." : "Updated. Share this new link with your guests.";
   });
   // already paid on this device? show the link instead of payment
   try { const saved = JSON.parse(localStorage.getItem(ORDER) || "null"); if (saved) { $("pay").hidden = true; $("done").hidden = false; $("final-link").value = saved.link; $("open-final").href = saved.link; $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`You're invited! 💌 Open our wedding invitation: ${saved.link}`); $("order-id").textContent = saved.order.id; } } catch (e) {}
@@ -451,5 +506,26 @@
   pv.addEventListener("click", e => { if (e.target.closest("[data-close]")) pv.close(); });
   $("pv-reload").addEventListener("click", () => refreshPreview(true));
 
-  go(1, false);
+  // ---- Google sign-in (only when the account system is switched on) ----
+  document.addEventListener("click", e => { if (e.target.closest("[data-signin]")) SIAuth.signIn(location.href); });
+  if (window.SIAuth && SIAuth.enabled) {
+    const nudge = () => { const n = $("signin-nudge"); if (n) n.hidden = !!SIAuth.user; };
+    SIAuth.onChange(nudge);
+    SIAuth.ready.then(async () => {
+      nudge();
+      if (!SIAuth.user) return;
+      const row = await SIStore.getDraft(t.slug);
+      const localAt = +(localStorage.getItem(KEY + "-at") || 0);
+      if (row && new Date(row.updated_at).getTime() > localAt) {
+        d = Object.assign(clone(DEF), row.data);
+        try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+        location.reload();               // redraw every page with the saved details
+      } else if (localAt) { SIStore.saveDraft(t.slug, diff()); }
+      showSaved("Saved to your account");
+    });
+  }
+
+  // open on the page asked for (from "My invites"), else Quick start
+  const startAt = parseInt(new URLSearchParams(location.search).get("step"), 10);
+  go(startAt > 0 ? startAt : 1, false);
 })();

@@ -1,40 +1,76 @@
 /* =========================================================
-   SwipeInvite: publishing a customer's invite.
+   SwipeInvite: saving invites and drafts.
    With Supabase set up (js/data.js) the couple gets a short link,
-   /i/<names>-<code>. Without it (demo mode) the link carries the
-   details inside it, so it still works on any phone.
-   Supabase table "invites": id text primary key, template text,
-   data jsonb, payment jsonb, created_at timestamptz default now().
+   /i/<names>-<code>, and signed-in customers keep their drafts and
+   invites in their account. Without it (demo mode) the link carries
+   the details inside it and drafts stay on this device.
+   Database setup: run supabase-setup.sql in the Supabase SQL editor.
    ========================================================= */
 window.SIStore = (function () {
   const online = () => !!(typeof SUPABASE_URL !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY);
-  const head = () => ({ apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" });
+  const head = (extra = {}) => {
+    const tok = (window.SIAuth && SIAuth.token) || SUPABASE_ANON_KEY;
+    return { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json", ...extra };
+  };
   const slugify = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 40) || "invite";
   const code = () => Math.random().toString(36).slice(2, 6);
+  const api = (path, opts = {}) => fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...opts, headers: head(opts.headers) });
 
-  async function publish(template, data, names, payment) {
+  // A paid invite. With an account, the same link is updated on later edits.
+  async function publish(template, data, names, payment, existingId) {
     const origin = location.origin;
     if (!online()) {
       return { link: `${origin}/invites/${template}/#d=${LZString.compressToEncodedURIComponent(JSON.stringify(data))}`, short: false };
     }
+    if (existingId) {
+      const r = await api(`invites?id=eq.${encodeURIComponent(existingId)}`, {
+        method: "PATCH", headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ data, updated_at: new Date().toISOString() })
+      });
+      if (r.ok && (await r.json()).length) return { link: `${origin}/i/${existingId}`, short: true, id: existingId, updated: true };
+    }
     for (let tries = 0; tries < 4; tries++) {
       const id = `${slugify(names)}-${code()}`;
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/invites`, {
-        method: "POST", headers: { ...head(), Prefer: "return=minimal" },
-        body: JSON.stringify({ id, template, data, payment })
-      });
+      const r = await api("invites", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id, template, data, payment }) });
       if (r.ok) return { link: `${origin}/i/${id}`, short: true, id };
       if (r.status !== 409) throw new Error("Could not save the invite (" + r.status + ")");
     }
     throw new Error("Could not create a link, please try again");
   }
 
+  // Guests: read one invite by its link id
   async function load(id) {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/invites?id=eq.${encodeURIComponent(id)}&select=template,data`, { headers: head() });
+    const r = await api("rpc/get_invite", { method: "POST", body: JSON.stringify({ p_id: id }) });
     if (!r.ok) throw new Error("Could not load the invite (" + r.status + ")");
     const rows = await r.json();
     return rows[0] || null;
   }
 
-  return { online, publish, load };
+  // Signed-in customers: drafts and their own invites
+  const signedIn = () => online() && window.SIAuth && SIAuth.user;
+  async function getDraft(template) {
+    if (!signedIn()) return null;
+    const r = await api(`drafts?template=eq.${encodeURIComponent(template)}&select=data,updated_at`);
+    return r.ok ? ((await r.json())[0] || null) : null;
+  }
+  async function saveDraft(template, data) {
+    if (!signedIn()) return false;
+    const r = await api("drafts?on_conflict=user_id,template", {
+      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ template, data, updated_at: new Date().toISOString() })
+    });
+    return r.ok;
+  }
+  async function myDrafts() {
+    if (!signedIn()) return [];
+    const r = await api("drafts?select=template,data,updated_at&order=updated_at.desc");
+    return r.ok ? r.json() : [];
+  }
+  async function myInvites() {
+    if (!signedIn()) return [];
+    const r = await api("invites?select=id,template,data,payment,created_at,updated_at&order=created_at.desc");
+    return r.ok ? r.json() : [];
+  }
+
+  return { online, publish, load, getDraft, saveDraft, myDrafts, myInvites };
 })();
