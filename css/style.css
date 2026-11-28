@@ -773,3 +773,16 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 }
 .grid2 > .field, .grid2 > fieldset.choice { margin-bottom: 18px; }
 .event-box .grid2 > .field:last-child { margin-bottom: 4px; }
+
+/* wording section on each page of the details form */
+.wording { margin: 6px 0 8px; border: 1px dashed var(--sand); border-radius: 16px; background: rgba(255,253,248,.6); }
+.wording summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; font-weight: 600; color: var(--maroon); font-size: 14px; }
+.wording summary::-webkit-details-marker { display: none; }
+.wording summary::after { content: "+"; font-size: 20px; color: var(--gold-deep); margin-left: 8px; }
+.wording[open] summary::after { content: "–"; }
+.wording summary small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: auto; }
+.wording summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 16px; }
+.wording-body { padding: 0 18px 8px; }
+.wording-body .field { margin-bottom: 14px; }
+.wording-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.wording-label .link-btn { font-size: 12px; }
