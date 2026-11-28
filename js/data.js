@@ -190,7 +190,7 @@ function waLink(text, number = WHATSAPP_NUMBER) {
 const SUPABASE_URL = "https://xzffzlrczopdjorjlaon.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_ljMTaYtzSgO6IAZChyu-6g_kuMmCsJX";   // public key, safe in the browser
 // Turn on once Google is enabled in Supabase (Authentication → Sign In / Providers → Google)
-const GOOGLE_SIGNIN = false;
+const GOOGLE_SIGNIN = true;
 
 /* ---------- Payment ----------
    DEMO_PAYMENT: true shows the demo checkout (no money moves).
