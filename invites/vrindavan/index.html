@@ -215,6 +215,7 @@ h2{font:400 clamp(32px,9.5vw,40px)/1.05 var(--t);letter-spacing:.01em}
   </div>
 </div>
 
+<script src="../../js/lz-string.min.js"></script><script src="../../js/template-forms.js"></script><script src="../../js/si-apply.js"></script>
 <script>
 const CONFIG={
   sample:true,
@@ -233,6 +234,8 @@ const CONFIG={
     {key:'shaadi',name:'Shaadi',line:'Pheras at 10:15 PM, blessed by Shri Radha Krishna',day:'Saturday, 20 February 2027',time:'7 PM onwards',where:'Temple Ghat Mandap',dress:'Traditional: royal blue, ivory or gold',start:'2027-02-20T19:00:00+05:30',end:'2027-02-21T01:00:00+05:30',icon:'i_shaadi'}
   ]
 };
+window.SI&&SI.config(CONFIG);
+
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
