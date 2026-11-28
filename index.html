@@ -21,18 +21,45 @@
   <header id="site-header"></header>
 
   <main id="main">
-    <!-- HERO -->
-    <section class="hero">
-      <div class="wrap">
-        <p class="eyebrow">Digital wedding invitations</p>
-        <h1>One link.<em>Every celebration.</em></h1>
-        <p class="lead">Haldi to reception, every function, map and RSVP in one beautiful invite your guests open on WhatsApp.</p>
-        <div class="hero-cta">
-          <a class="btn btn--primary" href="templates.html">Browse templates</a>
-          <a class="btn btn--outline" href="demo.html?t=shahi" target="_blank" rel="noopener">See live demo</a>
+    <!-- HERO: tap / swipe the haveli gate to open it; kathputli couple dances inside -->
+    <section class="hero hero--gate">
+      <div class="wrap gate-layout">
+        <div class="gate-copy">
+          <p class="eyebrow">Digital wedding invitations</p>
+          <h1>Every forever begins<br>with a <em>swipe.</em></h1>
+          <p class="lead">Animated invites that open like haveli doors, with every function, map and RSVP in one link your guests open on WhatsApp.</p>
+          <div class="hero-cta">
+            <a class="btn btn--primary" href="templates.html">Browse templates</a>
+            <a class="btn btn--outline" href="demo.html?t=shahi" target="_blank" rel="noopener">See live demo</a>
+          </div>
+          <ul class="trust"><li>Ready in 10 minutes</li><li>No app needed</li><li>Unlimited edits</li></ul>
         </div>
-        <ul class="trust"><li>Ready in 10 minutes</li><li>No app needed</li><li>Unlimited edits</li></ul>
-        <div class="fan" id="hero-fan" role="img" aria-label="Three invite designs shown on phones"></div>
+
+        <div class="gate-wrap">
+          <div class="gate" id="gate">
+            <div class="gate-scene" aria-hidden="true">
+              <img class="gate-courtyard" src="assets/courtyard.webp" alt="" width="760" height="1013">
+              <div class="puppets">
+                <div class="puppet puppet--groom"><img src="assets/puppet-groom.webp" alt="" width="286" height="560"></div>
+                <div class="puppet puppet--bride"><img src="assets/puppet-bride.webp" alt="" width="305" height="560"></div>
+              </div>
+              <div class="gate-burst"></div>
+              <div class="gate-petals" id="gate-petals"></div>
+            </div>
+            <div class="door door--l" aria-hidden="true"></div>
+            <div class="door door--r" aria-hidden="true"></div>
+            <span class="gate-seam" aria-hidden="true"></span>
+            <button class="gate-hint" id="gate-open" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              Tap or swipe to open
+            </button>
+          </div>
+          <p class="gate-caption" id="gate-caption" aria-live="polite">Your guests open a door, not a PDF.</p>
+          <button class="gate-replay" id="gate-replay" type="button" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Close the doors
+          </button>
+        </div>
       </div>
     </section>
 
