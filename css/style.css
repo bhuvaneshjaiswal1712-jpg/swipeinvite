@@ -667,3 +667,22 @@ em { font-style: italic; }
 @media (prefers-reduced-motion: reduce) {
   .door, .gate-courtyard, .puppet { transition: none !important; }
 }
+
+
+/* ---------- Your templates: cover images, live / coming-soon badges ---------- */
+.cover-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.card:hover .cover-img { transform: scale(1.06); }
+.card-preview { position: relative; }
+.live-badge, .soon-badge {
+  position: absolute; top: 16px; left: 16px; z-index: 2; padding: 6px 12px; border-radius: 999px;
+  font: 700 10px var(--f-body); letter-spacing: .14em; text-transform: uppercase;
+}
+.live-badge { background: var(--maroon); color: var(--cream); display: inline-flex; align-items: center; gap: 6px; }
+.live-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #F0D38A; box-shadow: 0 0 0 0 rgba(240,211,138,.7); animation: livePulse 1.8s ease-out infinite; }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(240,211,138,.7); } 100% { box-shadow: 0 0 0 8px rgba(240,211,138,0); } }
+.soon-badge { background: var(--gold-grad); color: var(--maroon-deep); }
+.card--soon .phone { filter: saturate(.85); opacity: .92; }
+.card-line { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.card-line b { color: var(--maroon); font-weight: 600; }
+.card-actions--one { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: reduce) { .live-badge::before { animation: none; } }
