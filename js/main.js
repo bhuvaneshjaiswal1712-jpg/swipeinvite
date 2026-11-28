@@ -79,7 +79,7 @@ function renderFooter() {
       </div>
       <div class="footer-bottom">
         <span>© ${new Date().getFullYear()} SwipeInvite. All rights reserved.</span>
-        <span class="footer-legal"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Refunds</a></span>
+        <span class="footer-legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="terms.html#refunds">Refunds</a></span>
       </div>
     </div>`;
 }
