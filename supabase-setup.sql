@@ -49,3 +49,8 @@ alter table public.drafts enable row level security;
 drop policy if exists "own drafts" on public.drafts;
 create policy "own drafts" on public.drafts
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Let the website reach these tables (row security above still decides what each person sees)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.invites to anon, authenticated;
+grant select, insert, update, delete on public.drafts to authenticated;
