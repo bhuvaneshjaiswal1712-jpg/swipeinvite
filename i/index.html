@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opening your invitation…</title>
+  <meta name="theme-color" content="#FBF6EC">
+  <link rel="icon" href="/assets/favicon.png">
+  <style>
+    html,body{height:100%;margin:0}
+    body{display:grid;place-items:center;background:#FBF6EC;color:#5A1419;font-family:Georgia,serif;text-align:center;padding:24px;box-sizing:border-box}
+    .ring{width:42px;height:42px;border-radius:50%;border:3px solid #F0D38A;border-top-color:#8A6420;margin:0 auto 18px;animation:s 1s linear infinite}
+    @keyframes s{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.ring{animation:none}}
+    a{color:#8A6420}
+  </style>
+</head>
+<body>
+  <div id="box" role="status"><div class="ring"></div><p>Opening your invitation…</p></div>
+  <script src="/js/data.js"></script>
+  <script src="/js/store.js"></script>
+  <script>
+    (async function () {
+      const box = document.getElementById("box");
+      const id = decodeURIComponent((location.pathname.split("/i/")[1] || "").replace(/\/$/, "")) || new URLSearchParams(location.search).get("id");
+      const fail = msg => { box.innerHTML = `<p>${msg}</p><p><a href="/">Go to SwipeInvite</a></p>`; };
+      if (!id) return fail("This invitation link is incomplete.");
+      if (!SIStore.online()) return fail("This invitation isn't available yet.");
+      try {
+        const row = await SIStore.load(id);
+        if (!row) return fail("We couldn't find this invitation. Please check the link.");
+        sessionStorage.setItem("si-inv-" + id, JSON.stringify(row.data));
+        const q = new URLSearchParams(location.search); q.delete("id"); q.set("id", id);   // keeps ?guest=Name links working
+        location.replace(`/invites/${row.template}/?${q}${location.hash}`);
+      } catch (e) { fail("We couldn't open this invitation right now. Please try again in a moment."); }
+    })();
+  </script>
+</body>
+</html>
