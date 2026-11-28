@@ -887,7 +887,7 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 /* plans */
 .plan-pages { margin: -4px 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--gold-deep); }
 .plan--featured .plan-pages { color: var(--gold-light); }
-.card-plan { margin: 2px 8px 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--gold-deep); }
+.card-plan { margin: 2px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--gold-deep); }
 .plan-line { margin: -6px 0 18px; font-size: 14px; font-weight: 600; color: var(--gold-deep); }
 
 /* quote page */
@@ -901,3 +901,4 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 .quote-form h2 { font-size: 34px; margin-bottom: 18px; }
 .quote-form .btn { margin-top: 6px; }
 @media (max-width: 900px) { .quote-page { grid-template-columns: 1fr; } }
+@media (min-width: 1200px) { #featured { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; } }
