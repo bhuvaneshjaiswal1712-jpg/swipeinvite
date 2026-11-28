@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My invites – SwipeInvite</title>
+  <meta name="description" content="Open, edit and share your SwipeInvite wedding invitations.">
+  <meta name="theme-color" content="#FBF6EC">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#acct">Skip to content</a>
+  <header id="site-header"></header>
+
+  <main class="wrap acct" id="acct">
+    <div class="acct-head">
+      <div>
+        <p class="eyebrow">Your account</p>
+        <h1>My <em>invites</em></h1>
+        <p class="lead" id="acct-lead">Your invites and drafts, ready to edit or share.</p>
+      </div>
+      <div class="acct-user" id="acct-user" hidden>
+        <span class="acc-ic is-user" id="acct-pic" aria-hidden="true"></span>
+        <div><b id="acct-name"></b><button class="link-btn" type="button" id="signout">Sign out</button></div>
+      </div>
+    </div>
+
+    <section class="signin-card" id="signin-card" hidden>
+      <img src="assets/logo-mark-sm.png" alt="" width="64" height="61">
+      <h2>Sign in to see your invites</h2>
+      <p>Use your Google account to save drafts and come back to your invite from any phone or computer.</p>
+      <button class="btn btn--primary g-btn" type="button" data-signin><span class="g" aria-hidden="true">G</span>Continue with Google</button>
+      <p class="note">We only use your name and email to keep your invites safe. No passwords to remember.</p>
+    </section>
+
+    <section id="paid-wrap" hidden>
+      <h2 class="acct-h">Live invites</h2>
+      <div class="acct-grid" id="paid"></div>
+    </section>
+    <section id="drafts-wrap" hidden>
+      <h2 class="acct-h">Drafts</h2>
+      <div class="acct-grid" id="drafts"></div>
+    </section>
+    <section class="acct-empty" id="empty" hidden>
+      <h2>No invites yet</h2>
+      <p>Pick a design, add your names and your invite is ready in minutes.</p>
+      <a class="btn btn--primary" href="templates.html">Browse designs</a>
+    </section>
+    <p class="note acct-device" id="device-note" hidden></p>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/lz-string.min.js"></script>
+  <script src="js/template-forms.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

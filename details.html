@@ -22,7 +22,8 @@
         <div class="create-head">
           <p class="eyebrow"><span id="tpl-label"></span><a href="templates.html">Change design</a></p>
           <div class="progress" role="progressbar" aria-label="Progress" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1" id="progress"><span id="bar"></span></div>
-          <p class="step-count" id="step-count"></p>
+          <p class="step-count"><span id="step-count"></span><span class="save-state" id="save-state" aria-live="polite"></span></p>
+          <div class="page-strip" id="page-strip" aria-label="Jump to a page"></div>
         </div>
         <div id="steps"></div>
         <div class="form-nav">
@@ -88,6 +89,7 @@
 
   <footer id="site-footer"></footer>
   <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/main.js"></script>
   <script src="js/lz-string.min.js"></script>
   <script src="js/template-forms.js"></script>
