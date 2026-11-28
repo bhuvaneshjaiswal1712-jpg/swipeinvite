@@ -99,18 +99,29 @@ function miniInvite(t, pIndex = 0, n1 = DEMO_INVITE.name1, n2 = DEMO_INVITE.name
 const phone = (inner, cls = "") => `<div class="phone ${cls}"><div class="screen">${inner}</div></div>`;
 
 function templateCard(t) {
-  const dots = t.palettes.map(p => `<span style="background:linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%)" title="${esc(p.name)}"></span>`).join("");
+  const cover = `<div class="phone"><div class="screen"><img class="cover-img" src="${esc(t.cover)}" alt="" loading="lazy" decoding="async"></div></div>`;
+  if (t.soon) {
+    return `<article class="card card--soon reveal">
+    <div class="card-preview">${cover}<span class="soon-badge">Coming soon</span></div>
+    <div class="card-body">
+      <div class="card-meta"><h3>${esc(t.name)}</h3><span class="price">Coming soon</span></div>
+      <p class="tags">${esc(t.region)} · ${esc(t.style)}</p>
+      <p class="card-line">${esc(t.blurb)}</p>
+    </div>
+    <div class="card-actions card-actions--one">
+      <a class="btn btn--outline btn--sm" href="${waLink(`Hi SwipeInvite! Please tell me when the ${t.name} invite is ready.`)}" target="_blank" rel="noopener">Notify me<span class="sr-only"> when ${esc(t.name)} is ready</span></a>
+    </div>
+  </article>`;
+  }
   return `<article class="card reveal">
-    <a class="card-preview" href="template.html?t=${t.slug}" aria-label="${esc(t.name)} template details" style="--tint:${t.palettes[0].accent}">
-      ${phone(miniInvite(t))}
-    </a>
+    <a class="card-preview" href="template.html?t=${t.slug}" aria-label="${esc(t.name)} template details">${cover}<span class="live-badge">Live demo</span></a>
     <div class="card-body">
       <div class="card-meta"><h3><a href="template.html?t=${t.slug}">${esc(t.name)}</a></h3><span class="price">${esc(t.price)}</span></div>
       <p class="tags">${esc(t.region)} · ${esc(t.style)}</p>
-      <div class="card-colours"><span class="dots" aria-hidden="true">${dots}</span><span>${t.palettes.length} colour${t.palettes.length > 1 ? "s" : ""}</span></div>
+      ${t.opening ? `<p class="card-line">Opens with: <b>${esc(t.opening)}</b></p>` : ""}
     </div>
     <div class="card-actions">
-      <a class="btn btn--outline btn--sm" href="demo.html?t=${t.slug}" target="_blank" rel="noopener">Live demo<span class="sr-only"> of ${esc(t.name)} (opens in new tab)</span></a>
+      <a class="btn btn--outline btn--sm" href="${esc(t.demo)}" target="_blank" rel="noopener">Live demo<span class="sr-only"> of ${esc(t.name)} (opens in new tab)</span></a>
       <a class="btn btn--primary btn--sm" href="template.html?t=${t.slug}">View details<span class="sr-only"> of ${esc(t.name)}</span></a>
     </div>
   </article>`;
@@ -194,7 +205,7 @@ function initHome() {
   const mq = document.getElementById("marquee-track");
   if (mq) mq.innerHTML = run + run;
 
-  document.getElementById("featured").innerHTML = TEMPLATES.slice(0, 4).map(templateCard).join("");
+  document.getElementById("featured").innerHTML = TEMPLATES.filter(t => !t.soon).slice(0, 4).map(templateCard).join("");
 
   // Try your names
   const tryBox = document.getElementById("try-phone");
@@ -249,47 +260,27 @@ function initTemplates() {
 function initDetail() {
   const root = document.getElementById("detail");
   if (!root) return;
-  const t = findTemplate(new URLSearchParams(location.search).get("t"));
+  const t = findShowcase(new URLSearchParams(location.search).get("t"));
   document.title = `${t.name} – SwipeInvite`;
-  const frame = document.getElementById("demo-frame");
-  frame.src = `demo.html?t=${t.slug}&embed=1`;
+  document.getElementById("demo-frame").src = t.demo;
 
   root.querySelector("[data-name]").textContent = t.name;
   root.querySelector("[data-tags]").textContent = `${t.region} · ${t.style}`;
   root.querySelector("[data-blurb]").textContent = t.blurb;
   document.querySelectorAll("[data-price]").forEach(e => e.textContent = t.price);
   document.querySelectorAll("[data-tname]").forEach(e => e.textContent = t.name);
+  // These invites come fully designed, so the colour and name pickers are not used here
+  root.querySelectorAll(".opt").forEach(el => el.remove());
+  const note = root.querySelector(".detail-visual .note");
+  if (note && t.opening) note.textContent = `Live demo: "${t.opening}" to open it, then scroll.`;
 
-  const state = { p: 0, name1: "", name2: "" };
-  const send = () => frame.contentWindow && frame.contentWindow.postMessage({
-    type: "si-update", palette: state.p, name1: state.name1 || DEMO_INVITE.name1, name2: state.name2 || DEMO_INVITE.name2
-  }, location.origin === "null" ? "*" : location.origin);
-  frame.addEventListener("load", send);
-
-  const sw = document.getElementById("swatches"), swName = document.getElementById("swatch-name");
-  sw.innerHTML = t.palettes.map((p, i) =>
-    `<button class="swatch" type="button" aria-label="${esc(p.name)}" aria-pressed="${i === 0}" style="background:linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%)"></button>`).join("");
-  swName.textContent = t.palettes[0].name;
-  sw.addEventListener("click", e => {
-    const b = e.target.closest(".swatch"); if (!b) return;
-    state.p = [...sw.children].indexOf(b);
-    [...sw.children].forEach(c => c.setAttribute("aria-pressed", c === b));
-    swName.textContent = t.palettes[state.p].name;
-    updateLinks(); send();
+  const demoUrl = new URL(t.demo, location.href).href;
+  document.getElementById("open-demo").href = t.demo;
+  document.getElementById("share-demo").href = waLink(`Look at this wedding invite design: ${demoUrl}`, "");
+  document.querySelectorAll("[data-use]").forEach(a => {
+    a.href = waLink(`Hi SwipeInvite! I'd like the ${t.name} invite for my wedding.`);
+    a.target = "_blank"; a.rel = "noopener";
   });
-  document.getElementById("d-n1").addEventListener("input", e => { state.name1 = e.target.value.trim(); updateLinks(); send(); });
-  document.getElementById("d-n2").addEventListener("input", e => { state.name2 = e.target.value.trim(); updateLinks(); send(); });
-
-  // Links carry the chosen colour so the full demo and the create form match what they see
-  function updateLinks() {
-    const q = new URLSearchParams({ t: t.slug });
-    if (state.p) q.set("p", state.p);
-    const demoUrl = new URL("demo.html?" + q, location.href).href;
-    document.getElementById("open-demo").href = demoUrl;
-    document.getElementById("share-demo").href = waLink(`Look at this wedding invite design: ${demoUrl}`, "");
-    document.querySelectorAll("[data-use]").forEach(a => a.href = "create.html?" + q);
-  }
-  updateLinks();
 
   document.getElementById("related").innerHTML = TEMPLATES.filter(x => x.slug !== t.slug).slice(0, 3).map(templateCard).join("");
 

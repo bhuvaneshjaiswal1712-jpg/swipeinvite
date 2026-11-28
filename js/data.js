@@ -20,13 +20,13 @@ const INSTAGRAM_URL = "https://instagram.com/";
 // ---- Couple names that rotate on the home page hero phone ----
 const HERO_COUPLES = [["Ananya", "Arjun"], ["Meera", "Kabir"], ["Isha", "Rohan"], ["Zoya", "Aman"]];
 
-// ---- Templates ----
+// ---- Built-in design engine (used by demo.html / create.html only) ----
 // style / region  → used for the filter chips (chips appear automatically)
 // ornament        → the border style of the design:
 //                   royal · floral · minimal · paithani · kasavu · deco · phulkari · alpana
 // palettes        → bg (background), ink (text), accent (lines/ornaments), soft (cards),
 //                   btn (button colour), btnInk (button text). Text contrast is checked automatically.
-const TEMPLATES = [
+const BUILTIN_TEMPLATES = [
   {
     slug: "shahi", name: "Shahi", style: "Royal", region: "Rajasthani", ornament: "royal", price: "₹[PRICE]",
     blurb: "Maroon and gold, regal and timeless. Our signature design with an arched palace frame.",
@@ -91,6 +91,57 @@ const TEMPLATES = [
   }
 ];
 
+// =========================================================
+// ---- YOUR TEMPLATES (shown on the website) ----
+// Each live template is a complete invite in /invites/<folder>/.
+// To add one: put its folder in /invites, add a cover image in
+// /assets/covers, and copy one block below.
+// soon: true  → shows as "Coming soon" (no demo yet).
+// =========================================================
+const TEMPLATES = [
+  {
+    slug: "udaipur", name: "Udaipur", style: "Royal", region: "Rajasthani", price: "₹[PRICE]",
+    opening: "Touch the sun",
+    blurb: "A sunrise on the lake: guests touch the sun to begin, then drift past boats, swans, a jhoola and every function.",
+    demo: "invites/udaipur/", cover: "assets/covers/udaipur.webp"
+  },
+  {
+    slug: "rajput", name: "Rajput", style: "Royal", region: "Rajasthani", price: "₹[PRICE]",
+    opening: "Tap the seal",
+    blurb: "A velvet envelope with a peacock wax seal. Break the seal and the palace celebrations unfold.",
+    demo: "invites/rajput/", cover: "assets/covers/rajput.webp"
+  },
+  {
+    slug: "vrindavan", name: "Vrindavan", style: "Devotional", region: "North Indian", price: "₹[PRICE]",
+    opening: "Ring the bell",
+    blurb: "Ring the temple bell and the curtain parts on a Krishna-themed celebration, with flute music and lotus ponds.",
+    demo: "invites/vrindavan/", cover: "assets/covers/vrindavan.webp"
+  },
+  {
+    slug: "kedarnath", name: "Kedarnath", style: "Devotional", region: "Pahadi", price: "₹[PRICE]",
+    opening: "Tap the doors",
+    blurb: "Silver temple doors in the Himalayas open to a divine celebration, in Hindi or English.",
+    demo: "invites/kedarnath/", cover: "assets/covers/kedarnath.webp"
+  },
+  {
+    slug: "kerala", name: "Kerala", style: "Traditional", region: "South Indian", price: "₹[PRICE]",
+    opening: "Tap the doors",
+    blurb: "Carved teak doors open onto the backwaters, with snake boats, temple elephants and brass lamps.",
+    demo: "invites/kerala/", cover: "assets/covers/kerala.webp"
+  },
+  // ---- Coming soon ----
+  { slug: "shahi",  name: "Shahi",  style: "Royal",       region: "Rajasthani", price: "", soon: true,
+    blurb: "Maroon and gold palace gates with royal elephants.", cover: "assets/covers/shahi.webp" },
+  { slug: "gulabi", name: "Gulabi", style: "Floral",      region: "Punjabi",    price: "", soon: true,
+    blurb: "Blush watercolour peonies behind silk curtains.", cover: "assets/covers/gulabi.webp" },
+  { slug: "kesar",  name: "Kesar",  style: "Traditional", region: "Marathi",    price: "", soon: true,
+    blurb: "Saffron, paithani silk and a brass samai lamp.", cover: "assets/covers/kesar.webp" }
+];
+function findShowcase(slug) {
+  const live = TEMPLATES.filter(t => !t.soon);
+  return live.find(t => t.slug === slug) || live[0];
+}
+
 // ---- Demo invite content (shown on every live demo) ----
 const DEMO_INVITE = {
   name1: "Ananya", name2: "Arjun",
@@ -113,7 +164,7 @@ const DEMO_INVITE = {
 
 /* ---------- Helpers (no need to edit below) ---------- */
 function findTemplate(slug) {
-  return TEMPLATES.find(t => t.slug === slug) || TEMPLATES[0];
+  return BUILTIN_TEMPLATES.find(t => t.slug === slug) || BUILTIN_TEMPLATES[0];
 }
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
