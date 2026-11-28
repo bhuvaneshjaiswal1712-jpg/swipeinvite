@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add your details – SwipeInvite</title>
+  <meta name="description" content="Add your names, functions and venues to your SwipeInvite design.">
+  <meta name="theme-color" content="#FBF6EC">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#details-form">Skip to form</a>
+  <header id="site-header"></header>
+
+  <main class="wrap">
+    <section class="create details">
+      <form id="details-form" novalidate>
+        <div class="create-head">
+          <p class="eyebrow"><span id="tpl-label"></span><a href="templates.html">Change design</a></p>
+          <div class="progress" role="progressbar" aria-label="Progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" id="progress"><span id="bar"></span></div>
+          <p class="step-count" id="step-count"></p>
+        </div>
+
+        <!-- Step 1: couple -->
+        <fieldset class="form-step is-active" data-step="1">
+          <h2 tabindex="-1">The <em>couple</em></h2>
+          <p class="sub">These names go on the cover and throughout your invite.</p>
+          <div class="two">
+            <div class="field"><label for="bride">Bride's name</label><input id="bride" data-k="bride" maxlength="40" required autocomplete="off" placeholder="Ananya"></div>
+            <div class="field"><label for="groom">Groom's name</label><input id="groom" data-k="groom" maxlength="40" required autocomplete="off" placeholder="Arjun"></div>
+          </div>
+          <p class="error" id="name-err" role="alert" hidden>Please add both names to continue.</p>
+          <div class="two">
+            <div class="field"><label for="brideFamily">Bride's parents <span class="optional">(optional)</span></label><input id="brideFamily" data-k="brideFamily" maxlength="80" placeholder="Mr. &amp; Mrs. Sharma"></div>
+            <div class="field"><label for="groomFamily">Groom's parents <span class="optional">(optional)</span></label><input id="groomFamily" data-k="groomFamily" maxlength="80" placeholder="Mr. &amp; Mrs. Mehta"></div>
+          </div>
+          <div class="two">
+            <div class="field"><label for="date">Main wedding date</label><input id="date" data-k="date" type="date"></div>
+            <div class="field"><label for="city">City</label><input id="city" data-k="city" maxlength="60" placeholder="Udaipur, Rajasthan"></div>
+          </div>
+          <div class="field"><label for="message">Invitation message <span class="optional">(optional)</span></label><textarea id="message" data-k="message" rows="3" maxlength="400" placeholder="With the blessings of our families, we invite you to celebrate…"></textarea></div>
+        </fieldset>
+
+        <!-- Step 2: functions -->
+        <fieldset class="form-step" data-step="2">
+          <h2 tabindex="-1">Your <em>functions</em></h2>
+          <p class="sub">Add every event you want on the invite. Remove the ones you don't need.</p>
+          <div id="events" class="events-list"></div>
+          <button class="btn btn--outline btn--sm" type="button" id="add-event">+ Add a function</button>
+        </fieldset>
+
+        <!-- Step 3: extras -->
+        <fieldset class="form-step" data-step="3">
+          <h2 tabindex="-1">A few <em>extras</em></h2>
+          <p class="sub">Everything here is optional, so add what you have.</p>
+          <div class="two">
+            <div class="field"><label for="rsvpPhone">WhatsApp number for RSVPs</label><input id="rsvpPhone" data-k="rsvpPhone" type="tel" inputmode="tel" maxlength="20" placeholder="+91 98xxxxxxxx"></div>
+            <div class="field"><label for="language">Invite language</label>
+              <select id="language" data-k="language"><option>English</option><option>Hindi</option><option>English + Hindi</option><option>Other (tell us below)</option></select></div>
+          </div>
+          <div class="field"><label for="song">Song you'd like <span class="optional">(name or link)</span></label><input id="song" data-k="song" maxlength="120" placeholder="e.g. Din Shagna Da"></div>
+          <div class="field"><label for="photos">Couple photos <span class="optional">(up to 6)</span></label>
+            <input id="photos" type="file" accept="image/*" multiple>
+            <p class="hint">You'll send these to us on WhatsApp with your details. They're only previewed here.</p>
+            <div class="photo-grid" id="photo-grid"></div>
+          </div>
+          <div class="field"><label for="notes">Anything else? <span class="optional">(optional)</span></label><textarea id="notes" data-k="notes" rows="3" maxlength="600" placeholder="Special requests, family names to include, colours you love…"></textarea></div>
+        </fieldset>
+
+        <!-- Step 4: review -->
+        <fieldset class="form-step" data-step="4">
+          <h2 tabindex="-1">Check &amp; <em>send</em></h2>
+          <p class="sub">Look everything over. When you send it, our team builds your invite on this design and shares a preview link.</p>
+          <dl class="review" id="review"></dl>
+          <div class="send-row">
+            <a class="btn btn--primary" id="send" target="_blank" rel="noopener">Send details on WhatsApp</a>
+            <button class="btn btn--outline" type="button" id="edit">Edit details</button>
+          </div>
+          <p class="note">Your details are saved on this device, so you can come back and change them any time.</p>
+        </fieldset>
+
+        <div class="form-nav">
+          <button class="btn btn--outline btn--sm" type="button" id="back">Back</button>
+          <button class="btn btn--primary btn--sm" type="button" id="next">Continue</button>
+        </div>
+      </form>
+
+      <aside class="details-side">
+        <div class="details-card">
+          <div class="phone"><div class="screen"><img class="cover-img" id="side-cover" alt=""></div></div>
+          <div>
+            <p class="label">Your design</p>
+            <h3 id="side-name"></h3>
+            <p class="tags" id="side-tags"></p>
+            <p class="price" id="side-price"></p>
+            <a class="btn btn--outline btn--sm" id="side-demo" target="_blank" rel="noopener">View live demo</a>
+          </div>
+        </div>
+        <ol class="details-steps">
+          <li><b>Add your details</b> here (about 5 minutes).</li>
+          <li><b>Send them</b> to us on WhatsApp.</li>
+          <li><b>Get your preview link</b> and request changes.</li>
+          <li><b>Share one link</b> with all your guests.</li>
+        </ol>
+      </aside>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/details.js"></script>
+</body>
+</html>
