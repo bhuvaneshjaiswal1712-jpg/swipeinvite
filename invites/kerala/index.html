@@ -375,6 +375,7 @@ footer .cap{color:#f3d27d;font-size:22px;margin-bottom:4px}
   <footer><div class="cap"><span data-k="groom">Arjun</span> &amp; <span data-k="bride">Lakshmi</span></div>Sample names, dates and venue — edit the CONFIG block to make it yours.</footer>
 </div>
 
+<script src="../../js/lz-string.min.js"></script><script src="../../js/template-forms.js"></script><script src="../../js/si-apply.js"></script>
 <script>
 {
 /* ============ EDIT THIS ============ */
@@ -402,6 +403,8 @@ const CONFIG={
     ["Stay","Rooms are held for guests at the venue. Mention the wedding when you book."]
   ]
 };
+window.SI&&SI.config(CONFIG);
+
 /* =================================== */
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
