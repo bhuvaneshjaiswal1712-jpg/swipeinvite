@@ -73,6 +73,7 @@
       return;
     }
     $("acct-name").textContent = SIAuth.name();
+    $("acct-mail").textContent = user.email || "";
     const pic = SIAuth.avatar(), ic = $("acct-pic");
     if (pic) ic.style.backgroundImage = `url("${pic}")`; else ic.textContent = (SIAuth.name()[0] || "").toUpperCase();
     $("acct-lead").textContent = "Your invites and drafts, on every device you sign in to.";

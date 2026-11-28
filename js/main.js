@@ -27,6 +27,14 @@ function renderHeader() {
         <a href="index.html#how">How it works</a>
         <a href="index.html#pricing">Pricing</a>
         <a href="index.html#faq">FAQ</a>
+        <button class="nav-login" type="button" data-nav-login><span class="g" aria-hidden="true">G</span>Log in</button>
+        <div class="nav-user" hidden>
+          <button class="nav-user-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="acc-ic is-user" aria-hidden="true"></span><span class="nu-first"></span><svg class="nu-car" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="nav-user-menu" role="menu">
+            <div class="nu-who"><span class="acc-ic is-user" aria-hidden="true"></span><p><b class="nu-name"></b><small class="nu-mail"></small></p></div>
+            <button class="nu-out" type="button" role="menuitem" data-signout>Sign out</button>
+          </div>
+        </div>
         <a class="nav-account" href="account.html"${cur("account.html")}><span class="acc-ic" aria-hidden="true"></span><span class="acc-label">My invites</span></a>
         <a class="btn btn--primary btn--sm" href="templates.html">Start your invite</a>
       </nav>
@@ -41,16 +49,28 @@ function renderHeader() {
   btn.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
   nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setOpen(false)));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("is-open")) { setOpen(false); btn.focus(); } });
-  document.addEventListener("click", e => { if (nav.classList.contains("is-open") && !el.contains(e.target)) setOpen(false); });
-  // show the signed-in customer's photo or initial on "My invites"
-  if (window.SIAuth && SIAuth.enabled) {
-    const acc = el.querySelector(".nav-account .acc-ic");
+  document.addEventListener("click", e => { if (nav.classList.contains("is-open") && !e.composedPath().includes(el)) setOpen(false); });
+  // Log in / signed-in profile (before "My invites")
+  const login = el.querySelector(".nav-login"), box = el.querySelector(".nav-user"), ubtn = box.querySelector(".nav-user-btn");
+  const authOn = !!(window.SIAuth && SIAuth.enabled);
+  login.addEventListener("click", () => { setOpen(false); if (authOn) SIAuth.signIn(location.href); else location.href = "account.html"; });
+  const setMenu = open => { box.classList.toggle("is-open", open); ubtn.setAttribute("aria-expanded", open); };
+  ubtn.addEventListener("click", e => { e.stopPropagation(); setMenu(!box.classList.contains("is-open")); });
+  document.addEventListener("click", e => { if (!e.composedPath().includes(box)) setMenu(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+  box.querySelector("[data-signout]").addEventListener("click", async () => { await SIAuth.signOut(); location.reload(); });
+  if (authOn) {
     const paint = () => {
-      if (!SIAuth.user) { acc.removeAttribute("style"); acc.textContent = ""; return; }
-      const pic = SIAuth.avatar();
-      if (pic) acc.style.backgroundImage = `url("${pic}")`; else acc.textContent = (SIAuth.name()[0] || "").toUpperCase();
-      acc.classList.add("is-user");
+      const u = SIAuth.user;
+      login.hidden = !!u; box.hidden = !u;
+      if (!u) return;
+      const full = SIAuth.name(), pic = SIAuth.avatar();
+      box.querySelector(".nu-first").textContent = full.split(/[\s@]/)[0];
+      box.querySelector(".nu-name").textContent = full;
+      box.querySelector(".nu-mail").textContent = u.email || "";
+      box.querySelectorAll(".acc-ic").forEach(ic => { if (pic) { ic.style.backgroundImage = `url("${pic}")`; ic.textContent = ""; } else ic.textContent = (full[0] || "").toUpperCase(); });
     };
+    login.hidden = true; // avoid a flash before we know
     SIAuth.onChange(paint); SIAuth.ready.then(paint);
   }
   const onScroll = () => el.classList.toggle("is-scrolled", window.scrollY > 8);
