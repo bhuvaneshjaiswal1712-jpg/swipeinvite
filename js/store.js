@@ -75,5 +75,22 @@ window.SIStore = (function () {
     return r.ok ? r.json() : [];
   }
 
-  return { online, publish, load, getDraft, saveDraft, myDrafts, myInvites };
+  // The couple's own song: stored in the public "songs" bucket, returns its web address
+  const AUDIO_TYPES = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", webm: "audio/webm" };
+  async function uploadSong(file) {
+    if (!online()) throw new Error("Song upload needs the website to be online.");
+    const ext = ((file.name.match(/\.([a-z0-9]{2,4})$/i) || [])[1] || "mp3").toLowerCase();
+    const type = AUDIO_TYPES[ext] || (file.type.startsWith("audio/") ? file.type : "");
+    if (!type) throw new Error("Please choose an MP3 or M4A song file.");
+    if (file.size > 10 * 1024 * 1024) throw new Error("That song is over 10 MB. Please choose a smaller MP3.");
+    const path = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const h = { apikey: SUPABASE_ANON_KEY, "Content-Type": type, "x-upsert": "false", "cache-control": "31536000" };
+    const tok = window.SIAuth && SIAuth.token;
+    if (tok) h.Authorization = "Bearer " + tok;
+    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/songs/${path}`, { method: "POST", headers: h, body: file });
+    if (!r.ok) throw new Error("Upload failed (" + r.status + "). Please try again.");
+    return `${SUPABASE_URL}/storage/v1/object/public/songs/${path}`;
+  }
+
+  return { online, publish, load, getDraft, saveDraft, myDrafts, myInvites, uploadSong };
 })();

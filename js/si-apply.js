@@ -146,7 +146,6 @@
         if (t) e.time = t12(t) + " onwards";
         if (d) { e.start = iso(d, t || "12:00"); e.end = new Date(new Date(e.start).getTime() + 4 * 36e5 + 19800000).toISOString().slice(0, 19) + "+05:30"; }
       });
-      if (v.musicChoice === "none") C.music = "";
     },
     kedarnath(C) {
       copy(C, ["family", "groom", "bride", "groomFull", "brideFull", "groomParents", "brideParents", "elders", "dateLong", "place", "venue", "venueAddr", "mapUrl"]);
@@ -247,8 +246,48 @@
     data: v,
     config(C) {
       try { (ADAPT[slug] || (() => {}))(C); } catch (e) { console.warn("SwipeInvite: could not apply details", e); }
+      // the song is played by SwipeInvite's own player (below), so the design's built-in music stays off
+      if ("music" in C) C.music = "";
     }
   };
+
+  // ---- Background song: plays after the guest's first tap, with a mute button ----
+  const songUrl = v.music === "own" && v.musicUrl ? v.musicUrl
+    : v.music === "flute" ? location.origin + "/invites/vrindavan/assets/flute.mp3" : "";
+  if (songUrl) {
+    const startAt = (s => { s = String(s || "").trim(); if (!s) return 0; const p = s.split(":").map(Number); return p.some(isNaN) ? 0 : p.reduce((a, b) => a * 60 + b, 0); })(v.musicStart);
+    const audio = new Audio(songUrl);
+    audio.loop = true; audio.preload = "auto"; audio.volume = 0;
+    if (startAt) audio.addEventListener("loadedmetadata", () => { if (audio.currentTime < startAt) try { audio.currentTime = startAt; } catch (e) {} }, { once: true });
+    const st = document.createElement("style");
+    st.textContent = `.si-song{position:fixed;right:calc(max(12px,env(safe-area-inset-right)) + ${slug === "kedarnath" ? 52 : 0}px);top:max(12px,env(safe-area-inset-top));z-index:2147483100;width:40px;height:40px;border-radius:50%;border:1px solid rgba(240,211,138,.7);background:rgba(61,11,16,.72);color:#F7E7C6;display:none;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 18px -8px rgba(0,0,0,.6);padding:0}
+      .si-song.on{display:flex}.si-song svg{width:18px;height:18px}.si-song .bars{display:flex;gap:2px;align-items:flex-end;height:14px}
+      .si-song .bars i{width:3px;background:currentColor;border-radius:2px;animation:siB 1s ease-in-out infinite}.si-song .bars i:nth-child(2){animation-delay:-.4s}.si-song .bars i:nth-child(3){animation-delay:-.7s}
+      .si-song.muted .bars i{animation:none;height:3px!important}
+      @keyframes siB{0%,100%{height:4px}50%{height:14px}}
+      @media (prefers-reduced-motion:reduce){.si-song .bars i{animation:none;height:9px}}`;
+    document.head.appendChild(st);
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "si-song"; btn.setAttribute("aria-label", "Mute music");
+    btn.innerHTML = '<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>';
+    let started = false, fade = 0;
+    const fadeTo = (target, ms) => { clearInterval(fade); const step = (target - audio.volume) / (ms / 60); fade = setInterval(() => { const nv = audio.volume + step; if ((step > 0 && nv >= target) || (step < 0 && nv <= target) || !step) { audio.volume = Math.max(0, Math.min(1, target)); clearInterval(fade); } else audio.volume = Math.max(0, Math.min(1, nv)); }, 60); };
+    const begin = e => {
+      if (started || (e && e.target && e.target.closest && e.target.closest(".si-song"))) return;
+      started = true;
+      if (startAt && audio.readyState >= 1 && audio.currentTime < startAt) try { audio.currentTime = startAt; } catch (er) {}
+      audio.play().then(() => { btn.classList.add("on"); fadeTo(.7, 2500); }).catch(() => { started = false; });
+    };
+    ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, begin, { capture: true, passive: true }));
+    btn.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      btn.classList.toggle("muted", audio.muted);
+      btn.setAttribute("aria-label", audio.muted ? "Play music" : "Mute music");
+    });
+    document.addEventListener("visibilitychange", () => { if (!started) return; if (document.hidden) audio.pause(); else audio.play().catch(() => {}); });
+    const addBtn = () => document.body.appendChild(btn);
+    if (document.body) addBtn(); else document.addEventListener("DOMContentLoaded", addBtn);
+  }
 
   const css = document.createElement("style");
   css.textContent = ".sample{display:none!important}";

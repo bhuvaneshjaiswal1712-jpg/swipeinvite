@@ -8,7 +8,7 @@
               current words so the couple can change any of them.
      art      (some pages) keep the painted couple or paint them from photos.
 
-   Field types: text, textarea, date, time, tel, url, number, select, choice, list
+   Field types: text, textarea, date, time, tel, url, number, select, choice, list, song
    Options: req, ph (placeholder), hint, def (starting value), half, when {k, eq}
    list: item (fields), fixed, toggle, toggleOnly [indexes], max, add, title, itemName.
          An item may carry "_ph_<key>" to give that item its own example text.
@@ -169,10 +169,7 @@
       intro: "Vrindavan opens with a temple bell and darshan, then guests swipe along the Yamuna through painted scenes, with flute music.",
       layers: [
         { id: "darshan", title: "Darshan (opening)", sub: "Shri Radha Krishna in a house of jasmine. Guests ring the bell to begin, and the music starts.",
-          fields: [
-            F("musicChoice", "Background music", "choice", { def: "flute", options: [["flute", "Keep the Krishna flute"], ["own", "Use my own song"], ["none", "No music"]] }),
-            F("song", "Song name or link", "text", { ph: "e.g. Radha Krishna instrumental", when: { k: "musicChoice", eq: "own" } })
-          ],
+          fields: [],
           wording: W(["Invocation", "॥ श्री राधे ॥"], ["Blessing line", "With the blessings of Shri Radha Krishna"], ["Button", "Ring the bell"], ["Top greeting", "राधे राधे"], ["Swipe hint", "Swipe along the Yamuna"]) },
         { id: "hero", title: "The couple", sub: "The first scene, with your names, dates and a days-to-go counter.",
           fields: [
@@ -391,11 +388,22 @@
   };
 
   // Starting value of every field for a template (shared by the form and the invites)
+  // Every design gets a background song picker on its opening page
+  // (no music, the soft flute, or the couple's own uploaded song).
+  Object.keys(window.TEMPLATE_FORMS).forEach(slug => {
+    const first = window.TEMPLATE_FORMS[slug].layers[0];
+    if (!first.fields.some(f => f.type === "song"))
+      first.fields.push(F("music", "Background song", "song", { def: slug === "vrindavan" ? "flute" : "none" }));
+  });
+
   window.siDefaults = function (slug) {
     const form = window.TEMPLATE_FORMS[slug], d = {};
     if (!form) return d;
     form.layers.forEach(L => {
-      L.fields.forEach(f => { d[f.k] = f.def !== undefined ? JSON.parse(JSON.stringify(f.def)) : ""; });
+      L.fields.forEach(f => {
+        d[f.k] = f.def !== undefined ? JSON.parse(JSON.stringify(f.def)) : "";
+        if (f.type === "song") { d.musicUrl = ""; d.musicName = ""; d.musicStart = ""; }
+      });
       (L.wording || []).forEach(([, text], n) => { d[`w.${L.id}.${n}`] = text; });
     });
     d.extraNotes = "";

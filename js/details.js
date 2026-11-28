@@ -16,6 +16,7 @@
   pages.forEach(L => L.fields.forEach(f => {
     if ((f.req || /^ceremonyTime$/.test(f.k)) && !essentials.some(e => e.k === f.k)) essentials.push(f);
   }));
+  pages.forEach(L => L.fields.forEach(f => { if (f.type === "song" && !essentials.includes(f)) essentials.push(f); }));
   const quick = { id: "quick", quick: true, title: "Quick start", fields: essentials,
     sub: "Just the essentials. Every other page already has beautiful wording, so your invite is ready as soon as these are in." };
   const layers = [quick, ...pages];
@@ -91,7 +92,70 @@
       }</div>${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}</fieldset>`;
     }
     if (f.type === "list") return `<div class="list-wrap" data-list="${f.k}">${listHTML(f)}</div>`;
+    if (f.type === "song") return songHTML(f, id);
     return `<div class="field${f.half ? " half" : ""}${hidden}" data-wrap="${f.k}"><label for="${id}">${esc(f.label)}${optTag(f)}</label>${input(f, d[f.k], id, `data-k="${f.k}"${desc}`)}${hint}</div>`;
+  }
+
+  // ---- background song: no music, the soft flute, or their own upload ----
+  const FLUTE = "/invites/vrindavan/assets/flute.mp3";
+  const SONG_OPTS = [["none", "No music"], ["flute", "Soft flute"], ["own", "My own song"]];
+  function songHTML(f, id) {
+    return `<fieldset class="field song-field" data-wrap="${f.k}">
+      <legend>${esc(f.label)} <span class="optional">(optional)</span></legend>
+      <div class="choice-row">${SONG_OPTS.map(([v, l]) => `<label class="choice-opt"><input type="radio" name="${id}" value="${v}" data-k="${f.k}"${d[f.k] === v ? " checked" : ""}><span>${l}</span></label>`).join("")}</div>
+      <div class="song-own" data-song-own>
+        <div class="song-card" data-song-card></div>
+        <label class="song-drop">
+          <input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" data-song-upload>
+          <span class="song-ic" aria-hidden="true">♪</span>
+          <span class="song-drop-t"><b data-song-drop-label>Upload your song</b><small>MP3 or M4A, up to 10 MB</small></span>
+        </label>
+        <div class="field song-start"><label for="${id}-start">Start the song at</label><input id="${id}-start" type="text" inputmode="numeric" placeholder="0:00" data-k="musicStart" value="${esc(d.musicStart || "")}"><p class="hint">Skip a long intro, e.g. 0:45</p></div>
+        <p class="song-status" data-song-status role="status" aria-live="polite"></p>
+      </div>
+      <div class="song-flute" data-song-flute><button type="button" class="link-btn" data-song-play="flute">▶ Listen to the flute</button></div>
+      <p class="hint">It plays softly once guests open the invite, and they can mute it any time.</p>
+    </fieldset>`;
+  }
+  let songAudio = null, songPlaying = "";
+  function stopSong() { if (songAudio) { songAudio.pause(); songAudio = null; } songPlaying = ""; drawSongs(); }
+  function playSong(which) {
+    if (songPlaying === which) return stopSong();
+    if (songAudio) songAudio.pause();
+    songAudio = new Audio(which === "flute" ? FLUTE : d.musicUrl);
+    const st = startSec(d.musicStart);
+    if (which === "own" && st) songAudio.addEventListener("loadedmetadata", () => { try { songAudio.currentTime = st; } catch (e) {} }, { once: true });
+    songAudio.onended = stopSong;
+    songAudio.play().catch(() => {});
+    songPlaying = which; drawSongs();
+  }
+  const startSec = s => { s = String(s || "").trim(); if (!s) return 0; const p = s.split(":").map(Number); return p.some(isNaN) ? 0 : p.reduce((a, b) => a * 60 + b, 0); };
+  function drawSongs() {
+    stepsEl.querySelectorAll(".song-field").forEach(w => {
+      w.querySelector("[data-song-own]").hidden = d.music !== "own";
+      w.querySelector("[data-song-flute]").hidden = d.music !== "flute";
+      w.querySelector("[data-song-play=flute]").textContent = songPlaying === "flute" ? "❚❚ Stop" : "▶ Listen to the flute";
+      const card = w.querySelector("[data-song-card]");
+      card.hidden = !d.musicUrl;
+      card.innerHTML = d.musicUrl ? `<span class="song-ic" aria-hidden="true">♪</span><span class="song-name"><b>${esc(d.musicName || "Your song")}</b><small>Ready · plays in your invite</small></span>
+        <button type="button" class="song-btn" data-song-play="own">${songPlaying === "own" ? "❚❚ Stop" : "▶ Play"}</button>
+        <button type="button" class="link-btn" data-song-remove>Remove</button>` : "";
+      w.querySelector("[data-song-drop-label]").textContent = d.musicUrl ? "Choose a different song" : "Upload your song";
+    });
+  }
+  async function uploadSong(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const status = t => stepsEl.querySelectorAll("[data-song-status]").forEach(el => { el.textContent = t; el.classList.toggle("is-err", /couldn|over|please|fail/i.test(t)); });
+    status(`Uploading “${file.name}”…`);
+    stepsEl.querySelectorAll(".song-drop").forEach(l => l.classList.add("is-busy"));
+    try {
+      const url = await SIStore.uploadSong(file);
+      if (songPlaying) stopSong();
+      d.musicUrl = url; d.musicName = file.name.replace(/\.[a-z0-9]{2,4}$/i, ""); d.music = "own";
+      save(); drawSongs(); status("");
+    } catch (e) { status("Couldn't upload: " + e.message); }
+    finally { input.value = ""; stepsEl.querySelectorAll(".song-drop").forEach(l => l.classList.remove("is-busy")); }
   }
 
   function listHTML(f) {
@@ -223,7 +287,8 @@
   }
   function onInput(e) {
     const el = e.target;
-    if (el.dataset.k) { d[el.dataset.k] = el.value; if (el.type === "radio") applyWhen(); save(); return; }
+    if (el.dataset.songUpload !== undefined) { if (e.type === "change") uploadSong(el); return; }
+    if (el.dataset.k) { d[el.dataset.k] = el.value; if (el.type === "radio") { applyWhen(); if (el.dataset.k === "music") { if (songPlaying) stopSong(); drawSongs(); } } save(); return; }
     if (el.dataset.lk) {
       const k = el.dataset.lk, i = +el.dataset.li, s = el.dataset.ls;
       d[k][i][s] = el.value; save();
@@ -240,6 +305,9 @@
   stepsEl.addEventListener("input", onInput);
   stepsEl.addEventListener("change", onInput);
   stepsEl.addEventListener("click", e => {
+    const sp = e.target.closest("[data-song-play]");
+    if (sp) { playSong(sp.dataset.songPlay); return; }
+    if (e.target.closest("[data-song-remove]")) { if (songPlaying) stopSong(); d.musicUrl = ""; d.musicName = ""; d.music = "none"; stepsEl.querySelectorAll('input[data-k="music"]').forEach(r => { r.checked = r.value === "none"; }); save(); drawSongs(); return; }
     const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]"), rst = e.target.closest("[data-reset]");
     if (rst) { const el = $(rst.dataset.reset); el.value = el.dataset.orig; d[el.dataset.k] = el.value; save(); return; }
     if (add) {
@@ -263,6 +331,7 @@
     if (f.type === "date") return fmtDate(v);
     if (f.type === "time") return fmtTime(v);
     if (f.type === "choice") return (f.options.find(o => o[0] === v) || [, v])[1];
+    if (f.type === "song") return v === "own" ? (d.musicUrl ? (d.musicName || "Our own song") + (d.musicStart ? ", from " + d.musicStart : "") : "Own song (not uploaded yet)") : v === "flute" ? "Soft flute" : "No music";
     return String(v);
   };
   const visible = f => !f.when || d[f.when.k] === f.when.eq;
@@ -340,6 +409,7 @@
       if (el.type === "radio") el.checked = el.value === v;
       else if (document.activeElement !== el && el.value !== (v ?? "")) el.value = v ?? "";
     });
+    drawSongs();
     const img = stepsEl.querySelector(".form-step.is-active .step-thumb");
     if (img && !img.src) img.src = img.dataset.src;
     $("bar").style.width = (step / TOTAL * 100) + "%";
