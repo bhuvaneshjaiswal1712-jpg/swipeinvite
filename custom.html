@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customizable invite – request a quote – SwipeInvite</title>
+  <meta name="description" content="Tell us about your wedding and get a quote for a fully custom animated invite.">
+  <meta name="theme-color" content="#FBF6EC">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#quote-form">Skip to form</a>
+  <header id="site-header"></header>
+
+  <main class="wrap quote-page">
+    <section class="quote-intro">
+      <p class="eyebrow">Customizable plan</p>
+      <h1>An invite made <em>around your wedding</em></h1>
+      <p class="lead">Your own theme, colours and pages, the two of you painted from your photos, any language. Tell us a little about your wedding and we'll send you a quote on WhatsApp, usually within a day.</p>
+      <ul class="quote-points">
+        <li><b>Your theme.</b> A palace, a temple, the hills, the beach or your home town.</li>
+        <li><b>Your pages.</b> As many functions and pages as you need.</li>
+        <li><b>Your story.</b> Painted portraits, your love story and a note from the family.</li>
+        <li><b>Your language.</b> English, Hindi or any regional script.</li>
+      </ul>
+    </section>
+
+    <form class="quote-form" id="quote-form" novalidate>
+      <h2>Request a quote</h2>
+      <div class="grid2">
+        <div class="field half"><label for="q-name">Your name</label><input id="q-name" required autocomplete="name" placeholder="Ananya"></div>
+        <div class="field half"><label for="q-couple">Couple's names</label><input id="q-couple" placeholder="Ananya & Arjun"></div>
+        <div class="field half"><label for="q-date">Wedding date</label><input id="q-date" type="date"></div>
+        <div class="field half"><label for="q-city">City</label><input id="q-city" placeholder="Jaipur"></div>
+        <div class="field half"><label for="q-pages">Roughly how many pages?</label>
+          <select id="q-pages"><option>Not sure yet</option><option>4–5 pages</option><option>6–8 pages</option><option>9–12 pages</option><option>More than 12</option></select></div>
+        <div class="field half"><label for="q-lang">Language</label>
+          <select id="q-lang"><option>English</option><option>Hindi</option><option>English + Hindi</option><option>Another language</option></select></div>
+        <div class="field"><label for="q-theme">Your idea or theme</label><textarea id="q-theme" rows="4" required placeholder="e.g. A Jaipur palace at night, our story as a train journey, the couple painted in pastel lehenga and sherwani…"></textarea></div>
+        <div class="field"><label for="q-extras">Anything else? <span class="optional">(optional)</span></label><textarea id="q-extras" rows="2" placeholder="Reference links, functions you're having, when you need it by…"></textarea></div>
+      </div>
+      <p class="error" id="q-err" role="alert" hidden>Please add your name and your idea so we can quote.</p>
+      <button class="btn btn--primary" type="submit">Send on WhatsApp</button>
+      <p class="note">We'll reply on WhatsApp with a price and timeline. Nothing is charged until you agree.</p>
+    </form>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.getElementById("quote-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const v = id => document.getElementById(id).value.trim();
+      if (!v("q-name") || !v("q-theme")) { document.getElementById("q-err").hidden = false; document.getElementById(v("q-name") ? "q-theme" : "q-name").focus(); return; }
+      document.getElementById("q-err").hidden = true;
+      const lines = ["Hi SwipeInvite! I'd like a quote for a *Customizable* invite.", "",
+        `*Name:* ${v("q-name")}`, v("q-couple") && `*Couple:* ${v("q-couple")}`,
+        v("q-date") && `*Wedding date:* ${new Date(v("q-date") + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}`,
+        v("q-city") && `*City:* ${v("q-city")}`, `*Pages:* ${v("q-pages")}`, `*Language:* ${v("q-lang")}`,
+        `*Idea:* ${v("q-theme")}`, v("q-extras") && `*Also:* ${v("q-extras")}`].filter(Boolean);
+      window.open(waLink(lines.join("\n")), "_blank", "noopener");
+    });
+  </script>
+</body>
+</html>
