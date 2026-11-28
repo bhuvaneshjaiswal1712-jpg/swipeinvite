@@ -876,3 +876,28 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
   .live-phone { width: 250px; height: 541px; }
   .live-frame { transform: scale(.605); }
 }
+
+/* ---------- Edge-to-edge layout (no empty side bands) ---------- */
+:root { --wrap: none; }
+.wrap { max-width: none; padding-left: clamp(18px, 3vw, 56px); padding-right: clamp(18px, 3vw, 56px); }
+@media (min-width: 1600px) { html { zoom: 1.06; } }
+@media (min-width: 1800px) { html { zoom: 1.12; } }
+@media (min-width: 2200px) { html { zoom: 1.25; } }
+
+/* plans */
+.plan-pages { margin: -4px 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--gold-deep); }
+.plan--featured .plan-pages { color: var(--gold-light); }
+.card-plan { margin: 2px 8px 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--gold-deep); }
+.plan-line { margin: -6px 0 18px; font-size: 14px; font-weight: 600; color: var(--gold-deep); }
+
+/* quote page */
+.quote-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 88px); padding-top: clamp(28px, 4vw, 56px); padding-bottom: 96px; align-items: start; }
+.quote-page h1 { font-size: clamp(40px, 4.6vw, 68px); margin: 8px 0 16px; }
+.quote-page .lead { font-size: 18px; color: var(--muted); max-width: 52ch; }
+.quote-points { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }
+.quote-points li { padding: 14px 18px; background: var(--ivory); border: 1px solid var(--sand); border-radius: 14px; color: var(--muted); }
+.quote-points b { color: var(--maroon); }
+.quote-form { background: var(--ivory); border: 1px solid var(--sand); border-radius: 22px; padding: clamp(22px, 3vw, 36px); }
+.quote-form h2 { font-size: 34px; margin-bottom: 18px; }
+.quote-form .btn { margin-top: 6px; }
+@media (max-width: 900px) { .quote-page { grid-template-columns: 1fr; } }
