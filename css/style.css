@@ -1046,3 +1046,12 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 .acct-device { text-align: center; }
 @media (max-width: 600px) { .acct-grid { grid-template-columns: 1fr; } .acct-btns .btn { flex: 1; justify-content: center; } }
 @media (max-width: 900px) { .details { grid-template-columns: minmax(0, 1fr); } .details > form, .details-side { min-width: 0; } }
+
+/* privacy & terms */
+.legal { max-width: 820px; padding-top: clamp(24px, 4vw, 48px); padding-bottom: 96px; }
+.legal h1 { font-size: clamp(40px, 5vw, 60px); margin: 6px 0 12px; }
+.legal h2 { font-size: 28px; margin: 34px 0 10px; }
+.legal p, .legal li { color: var(--muted); line-height: 1.7; }
+.legal ul { padding-left: 20px; display: grid; gap: 8px; }
+.legal b { color: var(--maroon); }
+.legal a { color: var(--maroon); font-weight: 600; }
