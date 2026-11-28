@@ -122,7 +122,7 @@ function templateCard(t) {
     </div>
     <div class="card-actions">
       <a class="btn btn--outline btn--sm" href="${esc(t.demo)}" target="_blank" rel="noopener">Live demo<span class="sr-only"> of ${esc(t.name)} (opens in new tab)</span></a>
-      <a class="btn btn--primary btn--sm" href="template.html?t=${t.slug}">View details<span class="sr-only"> of ${esc(t.name)}</span></a>
+      <a class="btn btn--primary btn--sm" href="details.html?t=${t.slug}">Add your details<span class="sr-only"> for ${esc(t.name)}</span></a>
     </div>
   </article>`;
 }
@@ -278,8 +278,8 @@ function initDetail() {
   document.getElementById("open-demo").href = t.demo;
   document.getElementById("share-demo").href = waLink(`Look at this wedding invite design: ${demoUrl}`, "");
   document.querySelectorAll("[data-use]").forEach(a => {
-    a.href = waLink(`Hi SwipeInvite! I'd like the ${t.name} invite for my wedding.`);
-    a.target = "_blank"; a.rel = "noopener";
+    a.href = `details.html?t=${t.slug}`;
+    a.textContent = "Add your details";
   });
 
   document.getElementById("related").innerHTML = TEMPLATES.filter(x => x.slug !== t.slug).slice(0, 3).map(templateCard).join("");
