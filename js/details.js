@@ -8,7 +8,7 @@
   const t = findShowcase(new URLSearchParams(location.search).get("t"));
   const form = TEMPLATE_FORMS[t.slug];
   const $ = id => document.getElementById(id);
-  const KEY = "si-details-v2-" + t.slug;
+  const KEY = "si-details-v3-" + t.slug;
   const layers = form.layers;
   const TOTAL = layers.length + 1;
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,7 +16,11 @@
   // ---- data (nested keys like "bride.name" are stored flat) ----
   const clone = v => JSON.parse(JSON.stringify(v));
   let d = {};
-  layers.forEach(L => L.fields.forEach(f => { d[f.k] = f.def !== undefined ? clone(f.def) : ""; }));
+  const wKey = (L, n) => `w.${L.id}.${n}`;
+  layers.forEach(L => {
+    L.fields.forEach(f => { d[f.k] = f.def !== undefined ? clone(f.def) : ""; });
+    (L.wording || []).forEach(([, text], n) => { d[wKey(L, n)] = text; });
+  });
   d.extraNotes = "";
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
@@ -74,10 +78,26 @@
       const body = f.item.map(sf => {
         const id = fid(f.k, i, sf.k);
         const hint = sf.hint ? `<p class="hint">${esc(sf.hint)}</p>` : "";
-        return `<div class="field${sf.half ? " half" : ""}"><label for="${id}">${esc(sf.label)}</label>${input(sf, it[sf.k] ?? "", id, `data-lk="${f.k}" data-li="${i}" data-ls="${sf.k}"`)}${hint}</div>`;
+        const sf2 = it["_ph_" + sf.k] ? { ...sf, ph: it["_ph_" + sf.k] } : sf;
+        return `<div class="field${sf.half ? " half" : ""}"><label for="${id}">${esc(sf.label)}</label>${input(sf2, it[sf.k] ?? "", id, `data-lk="${f.k}" data-li="${i}" data-ls="${sf.k}"`)}${hint}</div>`;
       }).join("");
       return `<div class="event-box${off ? " is-off" : ""}">${head}<div class="grid2">${body}</div></div>`;
     }).join("") + (!f.fixed && (!f.max || items.length < f.max) ? `<button class="btn btn--outline btn--sm" type="button" data-add="${f.k}">${esc(f.add || "+ Add")}</button>` : "");
+  }
+
+  function wordingHTML(L) {
+    const lines = L.wording || [];
+    if (!lines.length) return "";
+    const changed = lines.filter(([, text], n) => d[wKey(L, n)] !== text).length;
+    return `<details class="wording"${changed ? " open" : ""}>
+      <summary><span>Wording on this page</span><small>${lines.length} line${lines.length > 1 ? "s" : ""} · change any of them</small></summary>
+      <div class="wording-body">${lines.map(([label, text], n) => {
+        const id = "w-" + L.id + "-" + n, long = text.length > 60;
+        const attrs = `id="${id}" data-k="${wKey(L, n)}" data-orig="${esc(text)}"`;
+        return `<div class="field"><div class="wording-label"><label for="${id}">${esc(label)}</label><button type="button" class="link-btn" data-reset="${id}">Reset</button></div>${
+          long ? `<textarea rows="2" ${attrs}>${esc(d[wKey(L, n)])}</textarea>` : `<input type="text" ${attrs} value="${esc(d[wKey(L, n)])}">`}</div>`;
+      }).join("")}</div>
+    </details>`;
   }
 
   // ---- build steps ----
@@ -88,7 +108,8 @@
       <h2 tabindex="-1">${esc(L.title)}</h2>
       <p class="sub">${esc(L.sub)}</p>
       <p class="error" role="alert" hidden></p>
-      <div class="grid2">${L.fields.map(fieldHTML).join("")}</div>
+      ${L.fields.length ? `<div class="grid2">${L.fields.map(fieldHTML).join("")}</div>` : `<p class="note">Nothing to fill in here. You can still change the words below.</p>`}
+      ${wordingHTML(L)}
     </fieldset>`).join("") + `
     <fieldset class="form-step" data-step="${TOTAL}">
       <p class="layer-tag">Last step</p>
@@ -139,7 +160,8 @@
   stepsEl.addEventListener("input", onInput);
   stepsEl.addEventListener("change", onInput);
   stepsEl.addEventListener("click", e => {
-    const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]");
+    const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]"), rst = e.target.closest("[data-reset]");
+    if (rst) { const el = $(rst.dataset.reset); el.value = el.dataset.orig; d[el.dataset.k] = el.value; save(); return; }
     if (add) {
       const f = listField(add.dataset.add);
       d[f.k].push(Object.fromEntries([...f.item.map(s => [s.k, ""]), ["on", true]]));
@@ -170,8 +192,10 @@
     const rows = [];
     L.fields.filter(visible).forEach(f => {
       if (f.type === "list") {
-        d[f.k].forEach(it => {
-          if (it.on === false) return;
+        d[f.k].forEach((it, i) => {
+          const base = Array.isArray(f.def) ? f.def[i] : null;
+          if (it.on === false) { rows.push({ list: true, label: it[f.title] || "Item " + (i + 1), value: "not included, remove it" }); return; }
+          if (base && f.item.every(s => String(it[s.k] ?? "") === String(base[s.k] ?? ""))) return;   // untouched
           const title = it[f.title];
           const BARE = ["date", "time", "where", "line", "1", "0", "hi"];
           const rest = f.item.filter(s => s.k !== f.title).map(s => {
@@ -183,9 +207,14 @@
           if (title || rest.length) rows.push({ list: true, label: title || "Untitled", value: rest.join(" · ") });
         });
       } else {
+        if (f.def !== undefined && d[f.k] === f.def) return;   // unchanged, keep the design
         const v = show(f, d[f.k]);
         if (v) rows.push({ label: f.label, value: v });
       }
+    });
+    (L.wording || []).forEach(([label, text], n) => {
+      const v = (d[wKey(L, n)] ?? text).trim();
+      if (v !== text) rows.push({ label: `Change “${text}” to`, value: v || "(remove this line)" });
     });
     return rows;
   }
