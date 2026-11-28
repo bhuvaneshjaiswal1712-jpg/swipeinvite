@@ -217,6 +217,26 @@ function initHome() {
 
   // Prices and WhatsApp links from data.js
   document.querySelectorAll("[data-plan]").forEach(el => { const pl = PLANS[el.dataset.plan]; if (pl) el.textContent = pl.price; });
+
+  // Phones: pricing and reviews swipe sideways; start the plans on Signature
+  const pr = document.querySelector(".pricing");
+  if (pr && matchMedia("(max-width: 700px)").matches) {
+    const f = pr.querySelector(".plan--featured");
+    if (f) requestAnimationFrame(() => { pr.scrollLeft = f.offsetLeft - (pr.clientWidth - f.offsetWidth) / 2; });
+  }
+  // Phones: a slim "Start your invite" bar once the visitor scrolls past the opening
+  const hero = document.querySelector(".hero");
+  if (hero && "IntersectionObserver" in window) {
+    const bar = document.createElement("div");
+    bar.className = "m-cta"; bar.hidden = true;
+    bar.innerHTML = '<span>Ready in 10 minutes</span><a class="btn btn--primary btn--sm" href="templates.html">Start your invite</a>';
+    document.body.appendChild(bar);
+    const endEl = document.querySelector(".cta-band") || document.querySelector("footer");
+    let pastHero = false, atEnd = false;
+    const sync = () => { bar.hidden = !(pastHero && !atEnd); };
+    new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }).observe(hero);
+    if (endEl) new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; sync(); }).observe(endEl);
+  }
   const talk = document.getElementById("talk-link");
   if (talk) talk.href = "custom.html";
 }

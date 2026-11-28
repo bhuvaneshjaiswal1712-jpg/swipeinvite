@@ -445,7 +445,9 @@
 
   // ---- phone-size preview (opens over the page) ----
   const pv = $("pv-sheet");
-  $("pv-open").addEventListener("click", () => { $("pv-frame").src = previewSrc + "&r=" + Date.now(); pv.showModal(); });
+  const openPv = () => { $("pv-frame").src = previewSrc + "&r=" + Date.now(); pv.showModal(); };
+  $("pv-open").addEventListener("click", openPv);
+  $("pv-open2").addEventListener("click", openPv);
   pv.addEventListener("click", e => { if (e.target.closest("[data-close]")) pv.close(); });
   $("pv-reload").addEventListener("click", () => refreshPreview(true));
 
