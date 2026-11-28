@@ -331,6 +331,7 @@ footer b{font-family:var(--caps);font-weight:400;letter-spacing:.24em;color:var(
   <footer><b>RAJPUTINVITE</b><br><span id="sample">Sample family names, dates and venue. Edit the CONFIG block.</span></footer>
 </main>
 
+<script src="../../js/lz-string.min.js"></script><script src="../../js/template-forms.js"></script><script src="../../js/si-apply.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 {
@@ -352,6 +353,8 @@ const CONFIG={
     {n:"Phere",hi:"फेरे",icon:"icon6",start:"2027-02-12T21:30",end:"2027-02-13T01:00",where:"Lakeside Mandap, Suryagarh",dress:"Traditional royal attire"}
   ]
 };
+window.SI&&SI.config(CONFIG);
+
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 $$('[data-k]').forEach(el=>{const v=CONFIG[el.dataset.k];if(v!=null)el.innerHTML=v});
