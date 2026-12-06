@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pichola · Wedding invitation · SwipeInvite</title>
+<meta name="description" content="Tap the lotus on Lake Pichola to open your invitation.">
+<meta property="og:title" content="Pichola · Wedding invitation">
+<meta property="og:description" content="Tap the lotus on Lake Pichola to open your invitation.">
+<meta property="og:image" content="https://swipeinvite.vercel.app/assets/covers/pichola.webp">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0E1F4D">
+<link rel="artifact-thumbnail" href="assets/UDAIPUR2INVITE_og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Parisienne&family=Lora:ital,wght@0,400;0,500;1,400&family=Amita:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grand, devotional and calm, like a temple cloth hung behind the deity at Nathdwara.
+   IDEA: each event is its own pichwai of a real Udaipur place; the cloth darkens from morning blue to night indigo as you scroll.
+   PICTURE: full-bleed pichwai scenes pinned behind the text; one lotus stem runs through the events and each bud blooms.
+   COLOUR: night indigo #0E1F4D, deep blue #1D3F7A, lotus pink #F2A5B8, leaf green #3E7D5B, cloth cream #F3E9D2; gold leaf #E7B04A as the only accent.
+   TYPE: Yeseva One titles, Parisienne gold-foil names, Lora details, Amita Devanagari.
+   LAYOUT: one 9:16 column; vertical scroll with sticky scenes; text on cream cloth panels with a scalloped lower edge. */
+:root{color-scheme:dark;--w:min(100vw,max(56.25svh,380px));--ind:#0E1F4D;--blue:#1D3F7A;--pink:#F2A5B8;--leaf:#3E7D5B;--cream:#F3E9D2;--gold:#E7B04A;--ink:#2a2340;
+--t:'Yeseva One',Georgia,serif;--n:'Parisienne',cursive;--b:'Lora',Georgia,serif;--h:'Amita',serif}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:#070f2a;-webkit-tap-highlight-color:transparent}
+html.locked,html.locked body{overflow:hidden;height:100%}
+body{font:16px/1.55 var(--b);color:var(--cream);background:#070f2a;overflow-x:clip}
+img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}
+button,a,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.app{width:var(--w);margin:0 auto;position:relative;overflow:clip;background:var(--ind)}
+.fixed{position:fixed;left:50%;width:var(--w);transform:translateX(-50%)}
+.gold{background:linear-gradient(100deg,#b8832e 0%,#f6dc94 22%,#e7b04a 40%,#fff1c2 50%,#d79c3a 62%,#f3d283 80%,#b8832e 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 7s linear infinite}
+@keyframes shim{to{background-position:-220% 0}}
+.hi{font-family:var(--h)}
+.mark{width:58px;margin:0 auto 8px;filter:drop-shadow(0 2px 6px #0006)}
+.hint{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;background:#0e1f4dcc;border:1px solid #e7b04a99;color:var(--cream);font-size:13px;letter-spacing:.04em;white-space:nowrap;transition:opacity .5s;pointer-events:none}
+.hint i{width:8px;height:8px;border-radius:50%;background:var(--gold);position:relative}
+.hint i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--gold);animation:ping 1.6s ease-out infinite}
+@keyframes ping{to{transform:scale(3);opacity:0}}
+.hint.off{opacity:0}
+/* cream cloth panel with scalloped lower edge */
+.cloth{position:relative;background:var(--cream);color:var(--ink);padding:22px 22px 30px;border-top:3px double #c89a3e;
+ -webkit-mask:radial-gradient(circle 11px at 50% 100%,#0000 98%,#000) bottom/22px 100%;mask:radial-gradient(circle 11px at 50% 100%,#0000 98%,#000) bottom/22px 100%;
+ box-shadow:0 10px 30px #0008;text-align:center}
+.cloth::before{content:"";position:absolute;inset:6px 6px 14px;border:1px solid #c89a3e88;pointer-events:none}
+.cloth h2{font:400 clamp(24px,7vw,30px)/1.1 var(--t);color:var(--blue);margin-bottom:6px}
+.cloth .hi{color:#9c3d62}
+.cloth p{font-size:15px}
+.small{font-size:13px;opacity:.85}
+/* opening */
+#open{top:0;height:100svh;z-index:80;overflow:hidden;background:#050b20;transition:opacity 1.6s ease .2s;will-change:opacity}
+#open.gone{opacity:0;pointer-events:none}
+.art{position:absolute;left:50%;top:50%;width:max(100%,66.67svh);aspect-ratio:2/3;transform:translate(-50%,-50%)}
+.art>img.bg{width:100%;height:100%;object-fit:cover}
+.art::after{content:"";position:absolute;inset:0;background:#050b20;opacity:.45;transition:opacity 3.2s ease;pointer-events:none;z-index:0}
+#open.lit .art::after{opacity:0}
+.art>*:not(.bg){z-index:1}
+
+.glow{position:absolute;left:62%;top:66%;width:20%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;background:radial-gradient(circle,#ffe7a3cc 0%,#e7b04a55 35%,#e7b04a00 70%);will-change:transform,opacity;transition:transform 3s cubic-bezier(.2,.7,.2,1),opacity 1.2s}
+#open.lit .glow{transform:translate(-50%,-50%) scale(9);opacity:.38;transition-delay:.3s}
+.lotus{position:absolute;left:62%;top:66%;width:30%;transform:translate(-50%,-50%);cursor:pointer;border:0;background:none;padding:0}
+.lotus img{width:100%}
+.lotus .b1{animation:bob 4s ease-in-out infinite,budglow 3.2s ease-in-out infinite;transition:opacity .9s .35s}
+@keyframes budglow{50%{filter:drop-shadow(0 0 14px #ffd77a99) brightness(1.08)}}
+.lotus .b2{position:absolute;inset:0;opacity:0;transform-origin:50% 80%;transform:scale(.45) translateY(10%) rotate(-8deg);filter:drop-shadow(0 0 0 #ffd77a00);transition:opacity .9s .3s,transform 1.7s .3s cubic-bezier(.25,1.45,.45,1),filter 2s .6s}
+#open.lit .lotus .b1{animation:tremble .35s ease-in-out 1;opacity:0}
+@keyframes tremble{25%{transform:rotate(-3deg) scale(1.03)}75%{transform:rotate(3deg) scale(1.05)}}
+#open.lit .lotus .b2{opacity:1;transform:none;filter:drop-shadow(0 0 22px #ffd77acc)}
+.rays{position:absolute;left:62%;top:62.5%;width:84%;aspect-ratio:1;opacity:0;transform:translate(-50%,-50%) scale(.3);will-change:transform,opacity;pointer-events:none;transition:opacity 1.4s .35s ease,transform 2.4s .35s cubic-bezier(.2,.8,.2,1)}
+.rays img{width:100%;height:100%;display:block;will-change:transform}
+#open.lit .rays{opacity:.85;transform:translate(-50%,-50%) scale(1)}
+#open.lit .rays img{animation:spin 60s linear infinite}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.rip{position:absolute;left:62%;top:72.5%;width:34%;aspect-ratio:3.4;border-radius:50%;border:1.5px solid #ffe3a0;transform:translate(-50%,-50%) scale(.4);opacity:0;animation:ripi 4.5s ease-out infinite}
+.rip:nth-of-type(2){animation-delay:1.5s}.rip:nth-of-type(3){animation-delay:3s}
+@keyframes ripi{20%{opacity:.28}100%{transform:translate(-50%,-50%) scale(1.9);opacity:0}}
+#open.lit .rip{animation:ripb 2.2s cubic-bezier(.2,.7,.3,1) 1 forwards;border-width:2px}
+#open.lit .rip:nth-of-type(2){animation-delay:.25s}#open.lit .rip:nth-of-type(3){animation-delay:.5s}
+@keyframes ripb{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+.refl{position:absolute;left:62%;top:72.6%;width:12%;height:24%;transform:translateX(-50%) scaleY(0);transform-origin:50% 0;opacity:0;background:url(assets/UDAIPUR2INVITE_refl.webp) center top/100% 100% no-repeat;will-change:transform,opacity;transition:transform 1.6s .8s cubic-bezier(.2,.8,.2,1),opacity 1s .8s}
+#open.lit .refl{transform:translateX(-50%) scaleY(1);opacity:.6;animation:shimmer 2.2s ease-in-out infinite 2.4s}
+@keyframes shimmer{50%{opacity:.45;transform:translateX(-50%) scaleY(1) scaleX(1.25)}}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe9b0;box-shadow:0 0 6px #ffd77a;animation:tw var(--t) ease-in-out infinite;opacity:.2}
+@keyframes tw{50%{opacity:1}}
+.art{transition:transform 2s cubic-bezier(.45,0,.2,1);transform-origin:62% 62%;will-change:transform}
+@keyframes pf2{0%{opacity:0;transform:none}12%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+#open.zoom .art{transform:translate(-50%,-50%) scale(1.35)}
+#open.zoom .otext{opacity:0}
+.gmk{width:84px;margin:0 auto 4px;opacity:0;transform:translateY(40px) scale(.6);filter:drop-shadow(0 0 0 #ffd77a00);transition:opacity 1.2s 1.6s,transform 1.6s 1.6s cubic-bezier(.2,1.3,.4,1),filter 2s 2.2s}
+#open.lit .gmk{opacity:1;transform:none;filter:drop-shadow(0 0 18px #ffd77aaa)}
+.mantra{font:400 18px/1.4 var(--h);color:var(--gold);opacity:0;transition:opacity 1.2s 2.4s}
+#open.lit .mantra{opacity:1}
+#open.lit .otext .g{opacity:0;max-height:0;transition:opacity .6s,max-height .6s .6s}
+.otext .g{max-height:60px;overflow:hidden}
+@keyframes bob{50%{transform:translateY(-3%) rotate(-1.5deg)}}
+#open.lit .lotus .b1{opacity:0;transform:scale(1.1)}
+#open.lit .lotus .b2{opacity:1;transform:scale(1)}
+.dy{position:absolute;width:5%;aspect-ratio:1;transform:translate(-50%,-50%);opacity:0;transition:opacity 1s}
+.dy::before{content:"";position:absolute;left:50%;top:-30%;width:34%;height:70%;transform:translateX(-50%);border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(ellipse at 50% 70%,#fff8d8,#ffcf5a 45%,#ff9a1f 75%,#ff9a1f00);animation:fl 1.6s ease-in-out infinite}
+.dy::after{content:"";position:absolute;inset:-160%;border-radius:50%;background:radial-gradient(circle,#ffd77a66,#ffd77a00 65%)}
+@keyframes fl{50%{transform:translateX(-50%) scaleY(.86) skewX(3deg)}}
+#open.lit .dy{opacity:1}
+.otext{position:absolute;left:0;right:0;top:9svh;text-align:center;padding:0 24px;transition:opacity 1.2s}
+.otext .g{font:400 15px/1.4 var(--b);letter-spacing:.04em;opacity:.9}
+.otext .nm{font:400 clamp(44px,13vw,64px)/1.1 var(--n);margin-top:6px;opacity:0;transform:translateY(12px);transition:1.4s 3.2s}
+#open.lit .otext .nm{opacity:1;transform:none}
+#ohint{position:absolute;left:50%;bottom:7svh;transform:translateX(-50%)}
+#skip{position:absolute;right:12px;top:12px;font-size:13px;padding:10px 14px;border-radius:99px;background:#0006;border:1px solid #f3e9d244;cursor:pointer}
+/* scenes */
+.scene{position:relative;height:190svh}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden}
+.stage>.bg{position:absolute;inset:-6% 0;width:100%;height:112%;object-fit:cover;will-change:transform}
+.over{position:relative;margin-top:-100svh;padding:0 20px 14svh;z-index:2}
+/* continuity: night fades + lotus bands at every join */
+.scene::before,.scene::after{content:"";position:absolute;left:0;right:0;height:26svh;z-index:1;pointer-events:none}
+.scene::before{top:0;background:linear-gradient(#0b1838,#0b183800)}
+.scene::after{bottom:0;background:linear-gradient(#0b183800,#0b1838)}
+#hero::before{display:none}
+.seam{position:absolute;left:-4%;right:-4%;bottom:0;transform:translateY(52%);z-index:4;pointer-events:none}
+.seam img{width:100%;transform-origin:50% 60%;animation:sway 11s ease-in-out infinite}
+.seam.r img{transform:scaleX(-1);animation:swayr 13s ease-in-out infinite}
+@keyframes swayr{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) translateX(1.2%) rotate(-.5deg)}}
+/* hero */
+#hero{height:230svh}
+.hart{position:absolute;left:50%;top:50%;width:max(100%,70svh);aspect-ratio:2/3;margin-left:calc(max(100%,70svh)/-2);margin-top:calc(max(100%,70svh)*-.75);will-change:transform}
+.hbg{width:100%;height:100%}
+.pb{position:absolute;display:block;animation:drift var(--d) ease-in-out infinite}
+.pb img{width:100%;transform-origin:50% 85%;animation:float var(--b) ease-in-out infinite}
+@keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(var(--x,3px))}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-1.6px) rotate(-.7deg)}65%{transform:translateY(1.4px) rotate(.6deg)}}
+.lane{position:absolute;inset:0;-webkit-mask:url(assets/UDAIPUR2INVITE_lanemask.webp) 0 0/100% 100% no-repeat;mask:url(assets/UDAIPUR2INVITE_lanemask.webp) 0 0/100% 100% no-repeat}
+.boat{position:absolute;top:60.3%;width:14%;left:2%;animation:sail 60s linear infinite}
+@keyframes sail{0%{transform:translateX(0)}100%{transform:translateX(680%)}}
+.boat img{animation:rock 5s ease-in-out infinite}
+@keyframes rock{50%{transform:translateY(4%) rotate(1.2deg)}}
+.lfg{position:absolute;left:-8%;right:-8%;bottom:-3%;will-change:transform}
+.lfg img{width:100%;transform-origin:50% 100%;animation:sway 9s ease-in-out infinite}
+@keyframes sway{50%{transform:translateX(1.4%) rotate(.6deg)}}
+.htext{position:absolute;left:0;right:0;top:7svh;text-align:center;padding:0 18px}
+.htext .hi{font-size:18px;color:var(--gold)}
+.htext .nm{font:400 clamp(50px,15vw,72px)/1 var(--n);text-shadow:none}
+.htext .amp{font:400 26px/1 var(--t);color:var(--pink);margin:2px 0}
+.htext .d{font:500 14px/1.5 var(--b);letter-spacing:.12em;margin-top:10px}
+.htext .cd{font:italic 400 14px var(--b);opacity:.85;margin-top:4px}
+/* families */
+#fam .over{padding-top:60svh}
+.parents{display:grid;gap:14px;margin:12px 0 4px}
+.parents b{font:400 19px/1.2 var(--t);color:var(--blue);display:block}
+.amp2{font:400 30px/1 var(--n);color:#b8832e}
+/* events */
+#events{position:relative;padding:30svh 0 30svh;background-color:var(--sky,#2E5E8E);background-image:repeating-linear-gradient(0deg,#ffffff07 0 1px,#0000 1px 3px),repeating-linear-gradient(90deg,#00000010 0 1px,#0000 1px 4px);transition:background-color 1.6s ease}
+#events::before,#events::after{content:"";position:absolute;left:0;right:0;height:34svh;pointer-events:none}
+#events::before{top:0;background:linear-gradient(#0b1838,#0b183800)}
+#events::after{bottom:0;background:linear-gradient(#0b183800,#0b1838)}
+#events>*{position:relative;z-index:1}#events>.stem{position:absolute}
+#events .intro{text-align:center;padding:0 24px 8svh}
+#events .intro h2{font:400 clamp(30px,9vw,40px)/1.1 var(--t)}
+#events .intro p{opacity:.85;font-style:italic}
+.stem{position:absolute;left:38px;top:40svh;bottom:30svh;width:20px;pointer-events:none}
+.stem svg{width:100%;height:100%;overflow:visible}
+.ev{position:relative;display:grid;grid-template-columns:76px 1fr;gap:6px;padding:0 18px 12svh 0;min-height:70svh}
+.lb{position:relative;width:76px;height:76px;border:0;background:none;cursor:pointer;z-index:2}
+.lb img{position:absolute;left:4px;top:0;width:68px;transition:opacity 1.2s,transform 1.4s cubic-bezier(.2,.8,.2,1)}
+.lb .o{opacity:0;transform:scale(.6)}
+.ev.on .lb .c{opacity:0;transform:scale(1.1)}
+.ev.on .lb .o{opacity:1;transform:none}
+.card{opacity:0;transform:translateY(24px);transition:1s .3s}
+.ev.on .card{opacity:1;transform:none}
+.vig{width:min(62vw,250px);aspect-ratio:1;filter:drop-shadow(0 10px 20px #0007);border:0;background:none;padding:0;cursor:pointer;display:block}
+.vig img{width:100%;border-radius:50%;box-shadow:0 0 0 3px #e7b04a,0 0 0 7px #0e1f4d55}
+.card h3{font:400 30px/1.1 var(--t);margin-top:14px}
+.card .hi{font-size:18px;color:var(--gold)}
+.card .when{font-size:15px;letter-spacing:.03em}
+.card .tap{font-size:13px;opacity:.75;font-style:italic;margin-top:4px}
+.petal{margin-top:14px;max-height:0;overflow:hidden;transition:max-height .9s ease}
+.ev.open .petal{max-height:420px}
+.petal .cloth{text-align:left;border-radius:60% 60% 0 0/22px 22px 0 0}
+.petal dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.petal dt{font-style:italic;color:#7a6b5a}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:99px;background:var(--blue);color:var(--cream);text-decoration:none;font-size:14px;border:1px solid #e7b04a;cursor:pointer}
+.btn.alt{background:transparent;color:var(--blue)}
+.pt{position:fixed;z-index:90;width:12px;height:16px;border-radius:50% 50% 50% 0;background:var(--pink);pointer-events:none;animation:pf 1.6s ease-out forwards}
+@keyframes pf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+/* venue */
+#venue .over{padding-top:52svh}
+#qr{width:132px;height:132px;margin:12px auto;background:#fff;padding:8px;border:1px solid #c89a3e}
+#qr svg,#qr img{width:100%;height:100%}
+/* rsvp */
+#rsvp{height:auto}
+#rsvp .stage{position:absolute;inset:0;height:100%}
+#rsvp .over{margin-top:0;padding:24svh 20px 0}
+form .f{display:grid;gap:4px;text-align:left;margin-top:12px}
+form label{font-size:13px;color:#5b4d3e}
+form input,form select{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid #c89a3e;border-radius:6px;background:#fffaf0;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid #c89a3e;background:#fffaf0;color:var(--ink);font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);color:var(--cream)}
+.err{color:#a3243d;font-size:13px;min-height:18px}
+.water{position:relative;height:46svh}
+#diya{position:absolute;left:50%;bottom:6%;width:96px;transform:translateX(-50%);border:0;background:none;cursor:pointer;transition:transform 5s cubic-bezier(.3,.1,.2,1),opacity 1.5s 4s}
+#diya img{width:100%;filter:drop-shadow(0 0 18px #ffcf5a99);animation:bob 3.5s ease-in-out infinite}
+#diya.float{transform:translate(30%,-170%) scale(.45);opacity:.85}
+#dhint{position:absolute;left:50%;bottom:calc(6% + 92px);transform:translateX(-50%)}
+#sent{text-align:center;opacity:0;transform:translateY(10px);transition:1s;padding:0 20px 24svh}
+#sent.show{opacity:1;transform:none}
+#sent p{font-style:italic;margin:0 auto 12px;display:inline-block;padding:6px 14px;border-radius:99px;background:#0e1f4dcc}
+#wa{background:#1f7a4c}
+/* closing: Shrinathji pichwai; light-only motion, nothing over the deity */
+#close{position:relative;height:calc(max(var(--w),66.67svh)*1.5)}
+.cart{position:absolute;top:0;left:50%;width:max(var(--w),66.67svh);aspect-ratio:2/3;margin-left:calc(max(var(--w),66.67svh)/-2)}
+.cbg{width:100%;height:100%}
+.scroll{position:absolute;left:16.016%;top:6.380%;width:68.945%;height:58.203%}
+.cloth2{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 0 100% 0);transition:clip-path 3.4s cubic-bezier(.45,.05,.25,1)}
+.scroll.open .cloth2{clip-path:inset(0 0 -1% 0)}
+.halo{position:absolute;left:49.4%;top:23%;width:49%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffe7a355 0%,#ffd77a22 45%,#ffd77a00 70%);mix-blend-mode:screen;opacity:0;transition:opacity 1.5s 3.2s}
+.scroll.open .halo{opacity:1;animation:halo 7s 4.7s ease-in-out infinite}
+@keyframes halo{50%{opacity:.45;transform:translate(-50%,-50%) scale(1.06)}}
+.cd2{position:absolute;width:6%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffd77a88,#ffd77a00 65%);mix-blend-mode:screen;animation:cfl 2.4s ease-in-out infinite}
+.cd2:nth-of-type(odd){animation-duration:3.1s}
+@keyframes cfl{40%{opacity:.55;transform:translate(-50%,-50%) scale(.85)}70%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
+.ctext{position:absolute;left:0;right:0;bottom:2.5%;height:24%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 calc((max(var(--w),66.67svh) - var(--w))/2 + 20px);background:radial-gradient(ellipse 60% 55% at 50% 50%,#070f2a99,#070f2a00)}
+#close h2{font:400 clamp(40px,11vw,54px)/1 var(--t)}
+#close .hi{font-size:22px;color:var(--gold);margin-top:4px}
+#close .fam{margin-top:10px;font-size:15px;line-height:1.5}
+#close .sample{margin-top:10px;font-size:11px;padding:4px 10px;border-radius:8px;background:#0e1f4dd9;display:inline-block}
+/* specks */
+#sp{top:0;height:100svh;z-index:60;pointer-events:none}
+.rv{opacity:0;transform:translateY(22px);transition:opacity 1s,transform 1s}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<div id="open" class="fixed" role="dialog" aria-label="Invitation opening">
+  <div class="art">
+    <img class="bg" src="assets/UDAIPUR2INVITE_opening.webp" alt="Lake Pichola at night with ghat steps">
+    <div class="glow"></div>
+    <span class="dy" style="left:2.6%;top:69.5%"></span><span class="dy" style="left:12.4%;top:75.2%"></span><span class="dy" style="left:24.5%;top:80.9%"></span><span class="dy" style="left:35.4%;top:85.8%"></span><span class="dy" style="left:45.6%;top:90.8%"></span><span class="dy" style="left:57.3%;top:94.7%"></span>
+    <span class="rays" aria-hidden="true"><img src="assets/UDAIPUR2INVITE_rays.webp" alt=""></span>
+    <span class="refl" aria-hidden="true"></span>
+    <span class="rip"></span><span class="rip"></span><span class="rip"></span>
+    <button class="lotus" id="bud" aria-label="Tap the lotus to open the invitation"><img class="b1" src="assets/UDAIPUR2INVITE_bud.webp" alt=""><img class="b2" src="assets/UDAIPUR2INVITE_bloom.webp" alt=""></button>
+  </div>
+  <div class="otext"><p class="g" id="greet">An invitation awaits you on Lake Pichola</p><img class="gmk" src="assets/UDAIPUR2INVITE_motif.webp" alt="Shri Ganesh emblem"><p class="mantra">॥ श्री गणेशाय नमः ॥</p><p class="nm gold" data-k="short"></p></div>
+  <span class="hint" id="ohint"><i></i>Tap the lotus</span>
+  <button id="skip">Skip</button>
+</div>
+
+<canvas id="sp" class="fixed" aria-hidden="true"></canvas>
+
+<section class="scene" id="hero">
+  <div class="stage">
+    <div class="hart par">
+      <img class="hbg" src="assets/UDAIPUR2INVITE_hero.webp" alt="Pichwai painting of Lake Pichola and the City Palace">
+      <span class="pb" style="left:30.27%;top:51.76%;width:9.47%;--d:19s;--b:4.6s"><img src="assets/UDAIPUR2INVITE_b1.webp" alt=""></span>
+      <span class="pb" style="left:10.16%;top:53.26%;width:17.38%;--d:23s;--b:5.4s;--x:-4px"><img src="assets/UDAIPUR2INVITE_b2.webp" alt=""></span>
+      <div class="lane" aria-hidden="true"><div class="boat"><img src="assets/UDAIPUR2INVITE_boat.webp" alt=""></div></div>
+      <span class="pb" style="left:51.17%;top:56.64%;width:27.83%;--d:27s;--b:6.2s;--x:5px"><img src="assets/UDAIPUR2INVITE_b3.webp" alt=""></span>
+    </div>
+    <div class="lfg"><img src="assets/UDAIPUR2INVITE_lotusfg.webp" alt=""></div>
+    <div class="htext" id="ht">
+      <img class="mark" src="assets/UDAIPUR2INVITE_motif.webp" alt="">
+      <p class="hi">॥ शुभ विवाह ॥</p>
+      <p class="nm gold" data-k="bride"></p><p class="amp">&amp;</p><p class="nm gold" data-k="groom"></p>
+      <p class="d" data-k="dates"></p>
+      <p class="cd" id="cd"></p>
+    </div>
+  </div>
+</section>
+
+<section class="scene" id="fam">
+  <div class="stage"><img class="bg" src="assets/UDAIPUR2INVITE_families.webp" alt="Two cows resting under a kadamba tree by the lake"></div>
+  <div class="over">
+    <div class="cloth rv">
+      <img class="mark" src="assets/UDAIPUR2INVITE_motif.webp" alt="">
+      <p class="hi">श्री गणेशाय नमः</p>
+      <p class="small" data-k="blessing"></p>
+      <h2>Together with their families</h2>
+      <div class="parents">
+        <div><b data-k="brideFull"></b><span class="small" data-k="brideParents"></span></div>
+        <div class="amp2">&amp;</div>
+        <div><b data-k="groomFull"></b><span class="small" data-k="groomParents"></span></div>
+      </div>
+      <p class="small">request the honour of your presence as their children begin a life together.</p>
+    </div>
+  </div>
+  <div class="seam" aria-hidden="true"><img src="assets/UDAIPUR2INVITE_lotusfg.webp" alt=""></div>
+</section>
+
+<section id="events" aria-label="Wedding events">
+  <div class="intro rv"><img class="mark" src="assets/UDAIPUR2INVITE_motif.webp" alt=""><h2>The celebrations</h2><p>From morning on Fateh Sagar to the last lantern on Pichola</p></div>
+  <div class="stem" aria-hidden="true"><svg viewBox="0 0 20 100" preserveAspectRatio="none"><path id="stemp" d="M10 0 C 2 20, 18 40, 10 60 S 4 85, 10 100" fill="none" stroke="#5f9a72" stroke-width="3" vector-effect="non-scaling-stroke" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg></div>
+  <div id="evlist"></div>
+  <div class="seam r" aria-hidden="true"><img src="assets/UDAIPUR2INVITE_lotusfg.webp" alt=""></div>
+</section>
+
+<section class="scene" id="venue">
+  <div class="stage"><img class="bg" src="assets/UDAIPUR2INVITE_venue.webp" alt="The Lake Palace of Udaipur lit at night"></div>
+  <div class="over">
+    <div class="cloth rv">
+      <img class="mark" src="assets/UDAIPUR2INVITE_motif.webp" alt="">
+      <h2>The venue</h2>
+      <p><b data-k="venue"></b></p>
+      <p class="small" data-k="address"></p>
+      <div id="qr" aria-label="QR code for the venue map"></div>
+      <a class="btn" id="maps" target="_blank" rel="noopener">Open in Maps</a>
+    </div>
+  </div>
+  <div class="seam" aria-hidden="true"><img src="assets/UDAIPUR2INVITE_lotusfg.webp" alt=""></div>
+</section>
+
+<section class="scene" id="rsvp">
+  <div class="stage"><img class="bg" src="assets/UDAIPUR2INVITE_rsvp.webp" alt="Lit diyas on the ghat steps of Lake Pichola"></div>
+  <div class="over">
+    <form class="cloth rv" id="form" novalidate>
+      <img class="mark" src="assets/UDAIPUR2INVITE_motif.webp" alt="">
+      <h2>Will you join us?</h2>
+      <p class="small">Kindly reply by <span data-k="rsvpBy"></span></p>
+      <div class="f"><label for="nm">Your name</label><input id="nm" autocomplete="name" placeholder="Meera Sharma"><span class="err" id="er" role="alert"></span></div>
+      <div class="f"><label for="ct">Guests</label><select id="ct"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      <div class="f"><label>Attending</label><div class="chips" id="chips"></div></div>
+      <p class="small" style="margin-top:14px">Then light your diya below and let it float.</p>
+    </form>
+    <div class="water">
+      <span class="hint" id="dhint"><i></i>Tap the diya</span>
+      <button id="diya" type="button" aria-label="Float the diya and send your reply"><img src="assets/UDAIPUR2INVITE_diya.webp" alt=""></button>
+    </div>
+    <div id="sent" aria-live="polite"><p>Your diya is floating to the couple.</p><a class="btn" id="wa" target="_blank" rel="noopener">Send reply on WhatsApp</a></div>
+  </div>
+</section>
+
+<section id="close" aria-label="Closing">
+  <div class="cart">
+    <img class="cbg" src="assets/UDAIPUR2INVITE_closing.webp" alt="Pichwai of Shrinathji hanging above Lake Pichola at night">
+    <div class="scroll" id="scrollp">
+      <img class="cloth2" src="assets/UDAIPUR2INVITE_pichwai.webp" alt="Shrinathji pichwai">
+      <span class="halo" aria-hidden="true"></span>
+    </div>
+    <span class="cd2" style="left:11.2%;top:79.4%"></span><span class="cd2" style="left:83.2%;top:81.5%"></span><span class="cd2" style="left:10.7%;top:91.9%"></span><span class="cd2" style="left:88.7%;top:92.5%"></span>
+    <div class="ctext">
+      <h2 class="gold rv">Padharo Sa</h2>
+      <p class="hi rv">पधारो सा</p>
+      <p class="fam rv" data-k="closing"></p>
+      <p class="sample" id="sample"></p>
+    </div>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../../js/lz-string.min.js"></script><script src="../../js/template-forms.js"></script><script src="../../js/si-apply.js"></script>
+<script>
+{
+const CONFIG={
+  sample:true,
+  bride:"Tara",groom:"Aarav",short:"Tara & Aarav",
+  brideFull:"Tara Lodha",groomFull:"Aarav Bhandari",
+  brideParents:"daughter of Shri Vikram & Smt. Anjali Lodha",
+  groomParents:"son of Shri Manish & Smt. Pooja Bhandari",
+  blessing:"With the blessings of Smt. Kamla Devi Lodha & Smt. Sushila Devi Bhandari",
+  dates:"5 – 8 MARCH 2027 · UDAIPUR",
+  weddingISO:"2027-03-07T21:00:00+05:30",
+  venue:"Pichola Bagh",address:"Lakeside lawns, Lake Pichola, Udaipur, Rajasthan",
+  mapUrl:"https://maps.google.com/?q=Lake+Pichola+Udaipur",
+  rsvpBy:"15 February 2027",rsvpPhone:"919800000000",
+  closing:"With love from the Lodha & Bhandari families",
+  events:[
+    {k:"Haldi",hi:"हल्दी",img:"haldi",sky:"#2E5E8E",start:"2027-03-05T10:00:00+05:30",end:"2027-03-05T13:00:00+05:30",where:"Fateh Sagar lakeside, Udaipur",dress:"Yellows and marigold",note:"Morning by the lake"},
+    {k:"Mehendi",hi:"मेहंदी",img:"mehendi",sky:"#2F5E49",start:"2027-03-05T16:00:00+05:30",end:"2027-03-05T19:00:00+05:30",where:"Gulab Bagh rose garden, Udaipur",dress:"Greens and florals",note:"An afternoon among the roses"},
+    {k:"Sangeet",hi:"संगीत",img:"sangeet",sky:"#7A3E5C",start:"2027-03-06T19:00:00+05:30",end:"2027-03-06T23:30:00+05:30",where:"Ambrai Ghat, Udaipur",dress:"Festive pinks and jewel tones",note:"Music as the sun sets on Pichola"},
+    {k:"Baraat & Pheras",hi:"बारात · फेरे",img:"pheras",sky:"#0E1F4D",start:"2027-03-07T19:00:00+05:30",end:"2027-03-07T23:59:00+05:30",where:"Pichola Bagh, Lake Pichola, Udaipur",dress:"Traditional royal wear",note:"Baraat at 7 PM, pheras at 9 PM"},
+    {k:"Reception",hi:"स्वागत समारोह",img:"reception",sky:"#0A1232",start:"2027-03-08T19:30:00+05:30",end:"2027-03-08T23:30:00+05:30",where:"The Durbar Terrace, Pichola Bagh, Udaipur",dress:"Evening glamour, Indo-western welcome",note:"Dinner and celebrations under the lanterns"}
+  ]
+};
+window.SI&&SI.config(CONFIG);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const guest=(new URLSearchParams(location.search).get("guest")||"").trim().slice(0,40);
+$$("[data-k]").forEach(e=>{const v=CONFIG[e.dataset.k];if(v!=null)e.textContent=v});
+if(guest){$("#greet").textContent=guest+", an invitation awaits you on Lake Pichola";$("#nm").value=guest}
+$("#sample").textContent=CONFIG.sample?"Sample names, dates, venue and phone number. Edit the CONFIG block.":"";
+const fmt=iso=>{const d=new Date(iso);return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"long",timeZone:"Asia/Kolkata"})+" · "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})};
+const gc=iso=>new Date(iso).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+const cal=e=>"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(e.k+" · "+CONFIG.short)+"&dates="+gc(e.start)+"/"+gc(e.end)+"&location="+encodeURIComponent(e.where)+"&details="+encodeURIComponent(e.note);
+const dir=e=>"https://maps.google.com/?q="+encodeURIComponent(e.where);
+$("#evlist").innerHTML=CONFIG.events.map((e,i)=>`<article class="ev" data-i="${i}">
+ <button class="lb" aria-label="Open ${esc(e.k)} details" aria-expanded="false"><img class="c" src="assets/UDAIPUR2INVITE_bud.webp" alt=""><img class="o" src="assets/UDAIPUR2INVITE_bloom.webp" alt=""></button>
+ <div class="card"><button class="vig" tabindex="-1" aria-hidden="true"><img src="assets/UDAIPUR2INVITE_${e.img}.webp" alt=""></button>
+ <h3>${esc(e.k)}</h3><p class="hi">${esc(e.hi)}</p><p class="when">${esc(fmt(e.start))}</p><p class="when small">${esc(e.where)}</p><p class="tap">Tap the lotus for details</p>
+ <div class="petal"><div class="cloth"><dl><dt>When</dt><dd>${esc(fmt(e.start))}</dd><dt>Where</dt><dd>${esc(e.where)}</dd><dt>Dress</dt><dd>${esc(e.dress)}</dd><dt>Note</dt><dd>${esc(e.note)}</dd></dl>
+ <div class="btns"><a class="btn" target="_blank" rel="noopener" href="${cal(e)}">Add to calendar</a><a class="btn alt" target="_blank" rel="noopener" href="${dir(e)}">Directions</a></div></div></div></div></article>`).join("");
+$("#chips").innerHTML=CONFIG.events.map(e=>`<button type="button" class="chip" aria-pressed="true">${esc(e.k)}</button>`).join("");
+$$(".chip").forEach(c=>c.addEventListener("click",()=>c.setAttribute("aria-pressed",c.getAttribute("aria-pressed")!=="true")));
+$("#maps").href=CONFIG.mapUrl;
+try{const q=qrcode(0,"M");q.addData(CONFIG.mapUrl);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$("#qr").style.display="none"}
+const days=Math.ceil((new Date(CONFIG.weddingISO)-Date.now())/864e5);
+$("#cd").textContent=days>1?days+" days to go":days===1?"Tomorrow":"With love";
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* petals */
+const burst=(el,n=8)=>{if(RM)return;const r=el.getBoundingClientRect();for(let i=0;i<n;i++){const p=document.createElement("span");p.className="pt";p.style.left=r.left+r.width/2+"px";p.style.top=r.top+r.height/2+"px";const a=Math.random()*6.28,d=40+Math.random()*60;p.style.setProperty("--dx",Math.cos(a)*d+"px");p.style.setProperty("--dy",Math.sin(a)*d+30+"px");p.style.setProperty("--r",Math.random()*360+"deg");p.style.background=i%3?"#F2A5B8":"#E7B04A";document.body.appendChild(p);setTimeout(()=>p.remove(),1700)}};
+
+/* opening */
+const open=$("#open");let opened=false;
+const unlock=()=>{open.classList.add("gone");document.documentElement.classList.remove("locked");setTimeout(()=>open.remove(),1500)};
+{const art=$("#open .art");for(let i=0;i<16;i++){const st=document.createElement("span");st.className="star";st.style.left=(4+Math.random()*92)+"%";st.style.top=(2+Math.random()*34)+"%";st.style.setProperty("--t",(2.5+Math.random()*4)+"s");st.style.animationDelay=(-Math.random()*5)+"s";art.insertBefore(st,art.children[1])}}
+const swirl=el=>{if(RM)return;const r=el.getBoundingClientRect();for(let i=0;i<26;i++){const p=document.createElement("span");p.className="pt";p.style.left=r.left+r.width*(.3+Math.random()*.4)+"px";p.style.top=r.top+r.height*.35+"px";
+  p.style.setProperty("--dx",(Math.random()-.5)*260+"px");p.style.setProperty("--dy",-(140+Math.random()*320)+"px");p.style.setProperty("--r",(Math.random()*720-360)+"deg");
+  p.style.background=i%3?"#F2A5B8":"#E7B04A";p.style.animation=`pf2 ${2.6+Math.random()*2}s cubic-bezier(.2,.6,.3,1) ${.4+Math.random()*.8}s both`;
+  document.body.appendChild(p);setTimeout(()=>p.remove(),5200)}};
+$("#bud").addEventListener("click",()=>{if(opened)return;opened=true;$("#ohint").classList.add("off");open.classList.add("lit");
+  $$(".dy").forEach((d,i)=>d.style.transitionDelay=(1.1+i*.35)+"s");swirl($("#bud"));
+  if(RM){setTimeout(unlock,300);return}
+  setTimeout(()=>open.classList.add("zoom"),6200);setTimeout(unlock,7000)});
+$("#skip").addEventListener("click",()=>{opened=true;unlock()});
+
+/* reveal + events */
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.2});
+$$(".rv").forEach(e=>io.observe(e));
+const evs=$$(".ev");
+const eo=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;const ev=x.target;const i=+ev.dataset.i;$("#events").style.setProperty("--sky",CONFIG.events[i].sky);if(!ev.classList.contains("on")){ev.classList.add("on");setTimeout(()=>burst(ev.querySelector(".lb")),500)}}),{rootMargin:"-35% 0px -35% 0px"});
+evs.forEach(e=>eo.observe(e));
+evs.forEach(ev=>{const t=()=>{ev.classList.add("on");const o=ev.classList.toggle("open");ev.querySelector(".lb").setAttribute("aria-expanded",o);ev.querySelector(".tap").textContent=o?"Tap the lotus to close":"Tap the lotus for details"};ev.querySelector(".lb").addEventListener("click",t);ev.querySelector(".vig").addEventListener("click",t)});
+
+/* RSVP */
+const nm=$("#nm"),er=$("#er");nm.addEventListener("input",()=>er.textContent="");
+$("#form").addEventListener("submit",e=>e.preventDefault());
+$("#diya").addEventListener("click",()=>{const n=nm.value.trim();if(!n){er.textContent="Enter your name first";nm.focus();return}
+  const ev=$$(".chip").filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.textContent);
+  const msg=`Namaste! ${n} here. Replying to ${CONFIG.short}'s wedding invitation: ${ev.length?"we will attend "+ev.join(", ")+" with "+$("#ct").value+" guest(s)":"sadly we can't attend, sending our blessings"}.`;
+  $("#wa").href="https://wa.me/"+CONFIG.rsvpPhone+"?text="+encodeURIComponent(msg);
+  $("#dhint").classList.add("off");$("#diya").classList.add("float");burst($("#diya"),8);setTimeout(()=>$("#sent").classList.add("show"),RM?0:1800)});
+
+/* pichwai unrolls from its rod */
+const sc=$("#scrollp");
+if(RM)sc.classList.add("open");else{const so=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){setTimeout(()=>sc.classList.add("open"),250);so.disconnect()}},{threshold:.35});so.observe(sc)}
+/* scroll layers */
+const hero=$("#hero"),ht=$("#ht"),lfg=$(".lfg"),stemp=$("#stemp"),evsec=$("#events");
+const bgs=$$(".scene .bg, .scene .par");let sp=0,tp=0;
+const loop=()=>{const vh=innerHeight;
+  bgs.forEach(b=>{const s=b.closest(".scene").getBoundingClientRect();if(s.bottom<0||s.top>vh)return;const v=Math.max(-1,Math.min(1,-s.top/Math.max(1,s.height-vh)));b.style.transform=`translate3d(0,${v*-3}%,0)`});
+  const r=hero.getBoundingClientRect();tp=Math.max(0,Math.min(1,-r.top/(r.height-vh)));sp+=(tp-sp)*.09;
+  ht.style.transform=`translate3d(0,${sp*-40}px,0)`;ht.style.opacity=String(1-Math.max(0,sp-.7)/.3);lfg.style.transform=`translate3d(0,${sp*30}px,0)`;
+  const e=evsec.getBoundingClientRect();const p=Math.max(0,Math.min(1,(vh*.6-e.top)/(e.height-vh*.4)));stemp.style.strokeDashoffset=String(1-p);
+  requestAnimationFrame(loop)};
+requestAnimationFrame(loop);
+
+/* gold specks */
+const cv=$("#sp"),cx=cv.getContext("2d");let W,H,dpr;const P=[];
+const rs=()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};
+const ro=new ResizeObserver(rs);ro.observe(cv);rs();
+for(let i=0;i<16;i++)P.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.4,v:.00015+Math.random()*.0003,ph:Math.random()*6.28});
+const sk=t=>{cx.clearRect(0,0,W,H);for(const p of P){p.y-=p.v;if(p.y<-.02){p.y=1.02;p.x=Math.random()}const a=.35+.35*Math.sin(t/900+p.ph);cx.fillStyle=`rgba(240,200,110,${a})`;cx.beginPath();cx.arc(p.x*W+Math.sin(t/2000+p.ph)*8,p.y*H,p.r,0,6.28);cx.fill()}requestAnimationFrame(sk)};
+if(!RM)requestAnimationFrame(sk);
+}
+</script>
+</body>
+</html>
