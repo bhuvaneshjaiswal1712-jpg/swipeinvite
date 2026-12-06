@@ -93,6 +93,7 @@
     }
     if (f.type === "list") return `<div class="list-wrap" data-list="${f.k}">${listHTML(f)}</div>`;
     if (f.type === "song") return songHTML(f, id);
+    if (f.type === "photo") return photoHTML(f, id);
     return `<div class="field${f.half ? " half" : ""}${hidden}" data-wrap="${f.k}"><label for="${id}">${esc(f.label)}${optTag(f)}</label>${input(f, d[f.k], id, `data-k="${f.k}"${desc}`)}${hint}</div>`;
   }
 
@@ -117,6 +118,33 @@
       <p class="hint">It plays softly once guests open the invite, and they can mute it any time.</p>
     </fieldset>`;
   }
+  // ---- the couple's photos ----
+  function photoHTML(f, id) {
+    const v = d[f.k];
+    return `<div class="field photo-field half" data-wrap="${f.k}" data-photo="${f.k}">
+      <span class="photo-label">${esc(f.label)} <span class="optional">(optional)</span></span>
+      <div class="photo-box">
+        ${v ? `<img src="${esc(v)}" alt="">` : `<span class="photo-empty" aria-hidden="true">+</span>`}
+        <label class="photo-pick"><input type="file" accept="image/*" data-photo-upload="${f.k}"><span>${v ? "Change photo" : "Add photo"}</span></label>
+      </div>
+      ${v ? `<button type="button" class="link-btn" data-photo-remove="${f.k}">Remove</button>` : ""}
+      <p class="photo-status" data-photo-status="${f.k}" role="status" aria-live="polite"></p>
+      ${f.hint && f.hint.trim() ? `<p class="hint">${esc(f.hint)}</p>` : ""}
+    </div>`;
+  }
+  function redrawPhoto(k) {
+    const f = layers.flatMap(L => L.fields).find(x => x.k === k);
+    stepsEl.querySelectorAll(`[data-photo="${CSS.escape(k)}"]`).forEach(w => { const id = w.querySelector("input").id; w.outerHTML = photoHTML(f, id); });
+  }
+  async function uploadPhoto(input) {
+    const k = input.dataset.photoUpload, file = input.files && input.files[0];
+    if (!file) return;
+    const status = t => stepsEl.querySelectorAll(`[data-photo-status="${CSS.escape(k)}"]`).forEach(el => { el.textContent = t; el.classList.toggle("is-err", /couldn|over|please|fail|isn't/i.test(t)); });
+    status("Uploading…");
+    try { d[k] = await SIStore.uploadPhoto(file); save(); redrawPhoto(k); }
+    catch (e) { status("Couldn't upload: " + e.message); }
+  }
+
   let songAudio = null, songPlaying = "";
   function stopSong() { if (songAudio) { songAudio.pause(); songAudio = null; } songPlaying = ""; drawSongs(); }
   function playSong(which) {
@@ -288,6 +316,7 @@
   function onInput(e) {
     const el = e.target;
     if (el.dataset.songUpload !== undefined) { if (e.type === "change") uploadSong(el); return; }
+    if (el.dataset.photoUpload !== undefined) { if (e.type === "change") uploadPhoto(el); return; }
     if (el.dataset.k) { d[el.dataset.k] = el.value; if (el.type === "radio") { applyWhen(); if (el.dataset.k === "music") { if (songPlaying) stopSong(); drawSongs(); } } save(); return; }
     if (el.dataset.lk) {
       const k = el.dataset.lk, i = +el.dataset.li, s = el.dataset.ls;
@@ -305,6 +334,8 @@
   stepsEl.addEventListener("input", onInput);
   stepsEl.addEventListener("change", onInput);
   stepsEl.addEventListener("click", e => {
+    const pr = e.target.closest("[data-photo-remove]");
+    if (pr) { d[pr.dataset.photoRemove] = ""; save(); redrawPhoto(pr.dataset.photoRemove); return; }
     const sp = e.target.closest("[data-song-play]");
     if (sp) { playSong(sp.dataset.songPlay); return; }
     if (e.target.closest("[data-song-remove]")) { if (songPlaying) stopSong(); d.musicUrl = ""; d.musicName = ""; d.music = "none"; stepsEl.querySelectorAll('input[data-k="music"]').forEach(r => { r.checked = r.value === "none"; }); save(); drawSongs(); return; }
@@ -331,6 +362,7 @@
     if (f.type === "date") return fmtDate(v);
     if (f.type === "time") return fmtTime(v);
     if (f.type === "choice") return (f.options.find(o => o[0] === v) || [, v])[1];
+    if (f.type === "photo") return v ? "Photo added" : "";
     if (f.type === "song") return v === "own" ? (d.musicUrl ? (d.musicName || "Our own song") + (d.musicStart ? ", from " + d.musicStart : "") : "Own song (not uploaded yet)") : v === "flute" ? "Soft flute" : "No music";
     return String(v);
   };

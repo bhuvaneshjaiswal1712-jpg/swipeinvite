@@ -65,6 +65,7 @@
   const shortDay = d => { const p = parts(d); return `${DAYS[p.w].slice(0, 3)}, ${p.dd} ${MON[p.m - 1].slice(0, 3)} ${p.y}`; }; // Fri, 12 Feb 2027
   const fullDate = d => { const p = parts(d); return `${p.dd} ${MON[p.m - 1]} ${p.y}`; };                       // 15 January 2027
   const t12 = t => { if (!t) return ""; let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")} ${ap}`; };
+  const t12s = t => t12(t).replace(":00 ", " ");                                                              // 7 PM, 7:30 PM
   const iso = (d, t) => `${d}T${t || "00:00"}:00+05:30`;
   const utc = (d, t, addH = 0) => new Date(new Date(iso(d, t)).getTime() + addH * 36e5).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const phone = p => { if (!p) return p; let x = String(p).replace(/\D/g, ""); if (x.length === 10) x = "91" + x; return x; };
@@ -75,6 +76,24 @@
     if (val("rsvpPhone")) C.rsvpPhone = phone(v.rsvpPhone);
     C.sample = false;
   };
+  // events with ISO start/end (Pichola, Sheesh Mahal): keep design text for anything left blank
+  function isoEvents(base, map, extra) {
+    const out = [];
+    (v.events || []).forEach((it, i) => {
+      if (it.on === false) return;
+      const b = base[i] || { ...base[base.length - 1] };
+      const e = { ...b };
+      Object.entries(map).forEach(([from, to]) => { if (filled(it[from])) e[to] = it[from]; });
+      if (map.hi && !filled(it.hi) && filled(it.name) && it.name !== b[map.name]) e.hi = it.name;
+      if (filled(it.date)) {
+        e.start = iso(it.date, it.time || "12:00");
+        e.end = it.end ? iso(it.date, it.end) : new Date(new Date(e.start).getTime() + 3 * 36e5 + 19800000).toISOString().slice(0, 19) + "+05:30";
+      } else if (filled(it.time) && e.start) e.start = e.start.slice(0, 11) + it.time + ":00+05:30";
+      if (extra) extra(e, out.length);
+      out.push(e);
+    });
+    return out.length ? out : base;
+  }
   const listOn = k => (v[k] || []).filter(it => it.on !== false);
   const filled = x => x !== undefined && x !== null && x !== "";
 
@@ -195,7 +214,96 @@
         });
       }
       if (val("know")) C.know = mergeTips(C.know)[0];
+    },
+    // ================= New designs (December 2026) =================
+    cathedral(C) { ADAPT.cathedralAny(C); },
+    "cathedral-premium"(C) { ADAPT.cathedralAny(C); },
+    cathedralAny(C) {
+      copy(C, ["bride", "groom", "brideParents", "groomParents", "brideRel", "groomRel", "families", "heroLine", "blessLine", "verse", "verseRef", "coupleLine", "church"]);
+      common(C);
+      if (!val("coupleLine") && (val("bride") || val("groom"))) C.coupleLine = `${C.bride} and ${C.groom}, joined before God, family and friends.`;
+      if (val("ceremonyDate")) { C.dateLong = longDayY(v.ceremonyDate); C.dateShort = fullDate(v.ceremonyDate); }
+      C.events.forEach((e, i) => {
+        const g = k => val(`events.${i}.${k}`);
+        ["name", "where", "dress", "note", "map"].forEach(k => { if (g(k)) e[k] = g(k); });
+        const d = g("date"), t = g("time"), en = g("end");
+        if (d || t) {
+          const [od, ot] = e.when.split(" · ");
+          e.when = `${d ? longDayY(d) : od} · ${t ? t12s(t) : ot}`;
+        }
+        if (d) { e.start = utc(d, t || "12:00"); e.end = en ? utc(d, en) : utc(d, t || "12:00", 3); }
+        if (g("order")) e.order = String(v[`events.${i}.order`]).split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+          const m = l.match(/^(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|AM|PM)?)\s*[-–:·]?\s*(.+)$/);
+          return m ? [m[1].toUpperCase().replace(".", ":"), m[2]] : ["", l];
+        });
+      });
+      if (val("venues")) C.venues = C.venues.map((x, i) => {
+        const it = v.venues[i] || {}, o = { ...x };
+        if (filled(it.n)) o.n = it.n; if (filled(it.a)) o.a = it.a; if (filled(it.map)) o.map = it.map;
+        return o;
+      });
+    },
+    pichola(C) {
+      copy(C, ["bride", "groom", "brideFull", "groomFull", "brideParents", "groomParents", "blessing", "dates", "venue", "address", "mapUrl", "closing"]);
+      common(C);
+      C.short = `${C.bride} & ${C.groom}`;
+      if (val("events")) C.events = isoEvents(C.events, { name: "k", hi: "hi", where: "where", dress: "dress", note: "note" });
+    },
+    jaipur(C) {
+      copy(C, ["bride", "groom", "brideFull", "groomFull", "brideParents", "groomParents", "elders", "families", "dates"]);
+      common(C);
+      C.mono = `${(C.bride || " ")[0]} ${(C.groom || " ")[0]}`.toUpperCase();
+      C.events.forEach((e, i) => {
+        const g = k => val(`events.${i}.${k}`);
+        ["name", "hi", "venue", "address", "dress", "note"].forEach(k => { if (g(k)) e[k] = g(k); });
+        const d = g("date"), t = g("time"), en = g("end");
+        if (d) { e.start = iso(d, t || "12:00"); e.end = en ? iso(d, en) : new Date(new Date(e.start).getTime() + 3 * 36e5 + 19800000).toISOString().slice(0, 19) + "+05:30"; }
+        else if (t) { e.start = e.start.slice(0, 11) + t + ":00+05:30"; }
+      });
+    },
+    sheeshmahal(C) {
+      copy(C, ["bride", "groom", "brideFull", "groomFull", "brideParents", "groomParents", "script", "openLine", "heroLine", "blessKick", "blessing", "inviteLine", "eventsKick", "city", "dateRange", "venue", "address", "mapUrl", "bridePhoto", "groomPhoto"]);
+      common(C);
+      if (val("rsvpBy")) C.rsvpKick = "RSVP by " + fullDate(v.rsvpBy);
+      [0, 1].forEach(i => {
+        const l = val(`families.${i}.lines`), el = val(`families.${i}.elders`);
+        if (l) C.families[i].lines = String(l).split("\n").map(x => x.trim()).filter(Boolean);
+        if (el !== undefined) C.families[i].elders = el;
+      });
+      if (val("events")) C.events = isoEvents(C.events, { name: "name", where: "where", dress: "dress", note: "note" }, (e, i) => { e.icon = i % 5; });
+      const gal = [0, 1, 2].map(i => val(`gallery.${i}`)).filter(Boolean);
+      if (gal.length) C.gallery = gal;
+    },
+    resham(C) {
+      copy(C, ["bride", "groom", "brideParents", "groomParents", "brideFamily", "groomFamily", "blessing", "script", "dateRange", "city", "venueName", "venueAddr", "mapUrl"]);
+      common(C);
+      C.coupleLine = `${C.bride} & ${C.groom}`;
+      if (val("brideParents")) C.brideRole = "Daughter of " + v.brideParents;
+      if (val("groomParents")) C.groomRole = "Son of " + v.groomParents;
+      const bi = (C.bride || "")[0], gi = (C.groom || "")[0];
+      if (bi && gi && (bi.toUpperCase() !== "A" || gi.toUpperCase() !== "V")) { C.monogramImages = false; C.initialB = bi.toUpperCase(); C.initialG = gi.toUpperCase(); }
+      if (val("events")) {
+        C.events = v.events.map((it, i) => ({ it, base: C.events[i] })).filter(x => x.it.on !== false && x.base).map(({ it, base }) => {
+          const e = { ...base };
+          if (filled(it.name)) e.en = it.name;
+          if (filled(it.hi)) e.hi = it.hi; else if (filled(it.name) && it.name !== base.en) e.hi = it.name;
+          ["where", "dress", "note"].forEach(k => { if (filled(it[k])) e[k] = it[k]; });
+          if (filled(it.date) || filled(it.time)) {
+            const [od, ot] = base.when.split(" · ");
+            e.when = `${filled(it.date) ? longDay(it.date) : od} · ${filled(it.time) ? t12s(it.time) : ot}`;
+          }
+          if (filled(it.date)) { e.start = utc(it.date, it.time || "12:00"); e.end = it.end ? utc(it.date, it.end) : utc(it.date, it.time || "12:00", 3); }
+          return e;
+        });
+        if (!C.events.some(e => e.big)) { const p = C.events.find(e => e.id === "pheras") || C.events[0]; if (p) p.big = true; }
+      }
+      const big = C.events.find(e => e.big) || C.events[0];
+      if (big && (val("events") || val("ceremonyDate"))) {
+        if (val("ceremonyDate")) big.when = `${longDay(v.ceremonyDate)} · ${t12s(v.ceremonyTime || "20:00")}`;
+        C.pherasLine = `${big.en} · ${big.when}`;
+      }
     }
+
   };
 
   // ---- text on the page: wording changes and notes ----
@@ -225,6 +333,12 @@
     let n; while ((n = w.nextNode())) { const p = n.parentNode && n.parentNode.nodeName; if (p !== "SCRIPT" && p !== "STYLE") fixText(n); }
   }
   function notes() {
+    if (slug === "resham") {
+      [["bride", "photo.bride"], ["groom", "photo.groom"]].forEach(([who, k]) => {
+        const src = val(k); if (!src) return;
+        document.querySelectorAll(`img[src*="RESHAMINVITE_${who}"]`).forEach(img => { img.src = src; img.style.objectFit = "cover"; });
+      });
+    }
     if (slug === "kerala" && val("note")) {
       const box = document.querySelector("#note .ink"); if (!box) return;
       const ps = box.querySelectorAll(":scope > p");
@@ -248,6 +362,11 @@
       try { (ADAPT[slug] || (() => {}))(C); } catch (e) { console.warn("SwipeInvite: could not apply details", e); }
       // the song is played by SwipeInvite's own player (below), so the design's built-in music stays off
       if ("music" in C) C.music = "";
+      // tab title (and anything that reads it) shows the couple's own names
+      if (val("bride") || val("groom") || val("bride.name")) {
+        const b = C.bride || (C.bride && C.bride.name) || v.bride || v["bride.name"], g = C.groom || v.groom || v["groom.name"];
+        if (typeof b === "string" && typeof g === "string") document.title = `${b} weds ${g} · Wedding invitation`;
+      }
     }
   };
 

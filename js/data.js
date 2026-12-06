@@ -133,13 +133,42 @@ const TEMPLATES = [
     blurb: "Carved teak doors open onto the backwaters, with snake boats, temple elephants and brass lamps.",
     demo: "invites/kerala/", cover: "assets/covers/kerala.webp"
   },
-  // ---- Coming soon ----
-  { slug: "shahi",  name: "Shahi",  style: "Royal",       region: "Rajasthani", price: "", soon: true,
-    blurb: "Maroon and gold palace gates with royal elephants.", cover: "assets/covers/shahi.webp" },
-  { slug: "gulabi", name: "Gulabi", style: "Floral",      region: "Punjabi",    price: "", soon: true,
-    blurb: "Blush watercolour peonies behind silk curtains.", cover: "assets/covers/gulabi.webp" },
-  { slug: "kesar",  name: "Kesar",  style: "Traditional", region: "Marathi",    price: "", soon: true,
-    blurb: "Saffron, paithani silk and a brass samai lamp.", cover: "assets/covers/kesar.webp" }
+  {
+    slug: "pichola", name: "Pichola", style: "Traditional", region: "Rajasthani", pages: 7, price: "",
+    opening: "Tap the lotus",
+    blurb: "A pichwai painting of Lake Pichola: tap the lotus and the night lake blooms into lotuses, boats, sacred cows and Shrinathji.",
+    demo: "invites/pichola/", cover: "assets/covers/pichola.webp"
+  },
+  {
+    slug: "jaipur", name: "Jaipur", style: "Royal", region: "Rajasthani", pages: 9, price: "",
+    opening: "Open the jaali",
+    blurb: "A carved marble jaali opens on the Pink City: a peacock gate, Hawa Mahal, painted functions and a wax-seal RSVP.",
+    demo: "invites/jaipur/", cover: "assets/covers/jaipur.webp"
+  },
+  {
+    slug: "sheeshmahal", name: "Sheesh Mahal", style: "Royal", region: "North Indian", pages: 11, price: "",
+    opening: "Pull the tassel",
+    blurb: "Pull the velvet tassel into a mirror palace, with your photos behind jewelled shutters and a royal entry-pass RSVP.",
+    demo: "invites/sheeshmahal/", cover: "assets/covers/sheeshmahal.webp"
+  },
+  {
+    slug: "resham", name: "Resham", style: "Traditional", region: "North Indian", pages: 9, price: "",
+    opening: "Tap the needle",
+    blurb: "Gold zardozi embroidery: the needle stitches your monogram, then every page is an embroidered patch, with your portraits.",
+    demo: "invites/resham/", cover: "assets/covers/resham.webp"
+  },
+  {
+    slug: "cathedral", name: "Cathedral", style: "Elegant", region: "Christian", pages: 10, price: "",
+    opening: "Open the doors",
+    blurb: "Carved church doors open on a sunlit cathedral: stained-glass windows for each service and a wedding register RSVP.",
+    demo: "invites/cathedral/", cover: "assets/covers/cathedral.webp"
+  },
+  {
+    slug: "cathedral-premium", name: "Cathedral Premium", style: "Elegant", region: "Christian", pages: 10, price: "",
+    opening: "Open the doors",
+    blurb: "A cinematic walk through the cathedral: the doors swing open, the nave glides past and guests light a candle to reply.",
+    demo: "invites/cathedral-premium/", cover: "assets/covers/cathedral-premium.webp"
+  }
 ];
 TEMPLATES.forEach(t => { if (!t.soon) { t.plan = t.plan || planFor(t.pages); t.price = PLANS[t.plan].price; } });
 function findShowcase(slug) {
