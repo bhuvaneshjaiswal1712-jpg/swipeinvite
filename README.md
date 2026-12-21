@@ -65,11 +65,28 @@ Keep photos around 1000px wide and under 200 KB each so the invite stays fast.
 Cream `#FBF6EC` · Beige `#F3E9D8` · Ivory `#FFFDF8` · Maroon `#5A1419` · Deep maroon `#3D0B10`
 Gold `#D4A548` · Light gold `#F0D38A` · Deep gold (text) `#8A6420` · Muted `#6B5E54` · Borders `#E6DAC6`
 
-## Not connected yet (next steps)
-- RSVPs are saved only on the guest's phone for now. Connect a backend (Supabase or Firebase) to collect them.
-- Photos from the create form stay on the couple's device; the WhatsApp order message asks them to send photos in the chat.
-- Orders go through WhatsApp. Add Razorpay later for online payment.
-- Each couple's invite currently uses the demo URL. A backend will give every couple their own link.
+## Payments with Razorpay (no GST)
+One price for every design: **₹2,799** (`PRICE` in js/data.js and `PRICE_PAISE` in both functions). No GST line.
+
+Already done:
+- Database: `features-setup.sql` (views and RSVPs) and part 1 of `razorpay-setup.sql` have been run.
+- Server functions `razorpay-order` and `razorpay-verify` (in `supabase/functions/`) are deployed on Supabase with "Verify JWT" off.
+- The checkout code is in js/details.js and stays in demo mode until `PAYMENTS_LIVE` is turned on.
+
+To go live:
+1. Razorpay dashboard → Account & Settings → API Keys → generate **Live** keys (Test keys first, if you want to try it).
+2. Supabase → Edge Functions → **Secrets** → add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Type them yourself; never put the secret in the website files.
+3. Set `PAYMENTS_LIVE = true` in js/data.js and deploy.
+4. Run part 2 of `razorpay-setup.sql` (the `revoke insert` line) so only a verified payment can create an invite link.
+5. Make one real ₹2,799 payment, check the link works, then refund it from the Razorpay dashboard.
+
+## Views, RSVPs and personal guest links
+- Every guest who opens a paid link adds a view; every RSVP sent on WhatsApp is copied to the couple's "My invites" page.
+- Personal links: `swipeinvite.in/i/<id>?guest=Sharma+Family` greets the guest by name. The couple makes these from "My invites" or from the "Your invite is live" screen.
+
+## Contact
+- Email: **hello@swipeinvite.in** (Zoho Mail free plan, mail.zoho.in). DNS (MX, SPF, DKIM, DMARC) is set in Hostinger.
+- WhatsApp: put the real number in `WHATSAPP_NUMBER` in js/data.js. Until then, "Help" and "Chat with us" links go to the contact page.
 
 ## Put it online (free)
 Drag the whole SWIPEINVITE folder onto https://app.netlify.com/drop. You get a live link in seconds.
