@@ -1366,3 +1366,26 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 .contact-card b { font: 500 24px/1.2 var(--f-display); color: var(--maroon); overflow-wrap: anywhere; }
 .contact-card span { font-size: 13.5px; color: var(--muted); }
 .contact-card[hidden] { display: none; }
+
+/* ---------- Team dashboard: password sign-in, revenue, payments ---------- */
+.adm-login { display: grid; gap: 12px; text-align: left; margin-top: 18px; }
+.adm-login label { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.adm-login input { min-height: 48px; border: 1px solid var(--sand); border-radius: 12px; padding: 0 14px; font: inherit; font-size: 16px; background: #fff; color: inherit; }
+.adm-login input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.adm-login .btn { width: 100%; margin-top: 4px; }
+.adm-login .error { margin: 0; }
+.adm-or { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .14em; }
+.adm-or::before, .adm-or::after { content: ""; flex: 1; height: 1px; background: var(--sand); }
+.adm-gate > .g-btn { width: 100%; justify-content: center; }
+.adm-stats { grid-template-columns: repeat(3, 1fr); }
+.adm-stat > span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; min-height: 1em; }
+.adm-stat--money { background: var(--maroon); border-color: var(--maroon); }
+.adm-stat--money small { color: var(--gold-light); }
+.adm-stat--money b { color: var(--cream); }
+.adm-stat--money > span { color: rgba(247,231,198,.8); }
+.adm-thumb--rupee { display: grid; place-items: center; color: var(--maroon); }
+.adm-thumb--rupee svg { width: 22px; height: 22px; }
+.adm-stat-line b { color: var(--maroon); }
+.adm-quick { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: -6px 0 14px; font-size: 13px; }
+.adm-quick a { color: var(--maroon); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--gold); }
+@media (max-width: 760px) { .adm-stats { grid-template-columns: 1fr 1fr; } }
