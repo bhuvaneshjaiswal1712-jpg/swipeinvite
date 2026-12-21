@@ -71,3 +71,16 @@ begin
 end $$;
 revoke all on function public.admin_delete_draft(uuid, text) from public, anon;
 grant execute on function public.admin_delete_draft(uuid, text) to authenticated;
+
+-- Views and RSVPs for every invite (team only)
+create or replace function public.admin_invite_stats()
+returns table (invite_id text, views bigint, rsvps bigint, last_view timestamptz)
+language sql stable security definer set search_path = public as $$
+  select e.invite_id,
+         count(*) filter (where e.kind = 'view'),
+         count(*) filter (where e.kind = 'rsvp'),
+         max(e.created_at) filter (where e.kind = 'view')
+  from invite_events e where public.is_admin() group by e.invite_id
+$$;
+revoke all on function public.admin_invite_stats() from public, anon;
+grant execute on function public.admin_invite_stats() to authenticated;

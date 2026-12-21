@@ -30,8 +30,15 @@
       <span class="adm-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>
       <p class="eyebrow">SwipeInvite team</p>
       <h1>Team <em>sign in</em></h1>
-      <p>This area is for the SwipeInvite team to see every invite, draft and customer.</p>
-      <button class="btn btn--primary g-btn" type="button" data-signin><span class="g" aria-hidden="true">G</span>Sign in with Google</button>
+      <p>This area is for the SwipeInvite team to see every invite, payment, draft and customer.</p>
+      <form class="adm-login" id="pw-form" novalidate>
+        <label><span>Email</span><input type="email" id="pw-email" autocomplete="username" value="hello@swipeinvite.in" required></label>
+        <label><span>Password</span><input type="password" id="pw-pass" autocomplete="current-password" required></label>
+        <p class="error" id="pw-err" role="alert" hidden></p>
+        <button class="btn btn--primary" type="submit" id="pw-btn">Sign in</button>
+      </form>
+      <div class="adm-or"><span>or</span></div>
+      <button class="btn btn--outline g-btn" type="button" data-signin><span class="g" aria-hidden="true">G</span>Sign in with Google</button>
       <p class="note">Making your own wedding invite? <a href="account.html">Go to My invites</a></p>
     </section>
 
@@ -62,21 +69,25 @@
       </div>
 
       <div class="adm-stats">
-        <div class="adm-stat"><small>Live invites</small><b id="s-live">0</b></div>
+        <div class="adm-stat adm-stat--money"><small>Revenue (real payments)</small><b id="s-pay">₹0</b><span id="s-pay-sub"></span></div>
+        <div class="adm-stat"><small>This month</small><b id="s-month">₹0</b><span id="s-month-sub"></span></div>
+        <div class="adm-stat"><small>Live invites</small><b id="s-live">0</b><span id="s-live-sub"></span></div>
+        <div class="adm-stat"><small>Guest views · RSVPs</small><b id="s-views">0</b><span id="s-rsvps"></span></div>
         <div class="adm-stat"><small>Drafts in progress</small><b id="s-drafts">0</b></div>
         <div class="adm-stat"><small>Customers</small><b id="s-cust">0</b></div>
-        <div class="adm-stat"><small>Payments <span id="s-demo"></span></small><b id="s-pay">₹0</b></div>
       </div>
 
       <div class="adm-bar">
         <div class="adm-tabs" role="tablist">
-          <button role="tab" type="button" data-tab="invites" aria-selected="true">Invites <span id="c-invites"></span></button>
+          <button role="tab" type="button" data-tab="payments" aria-selected="true">Payments <span id="c-payments"></span></button>
+          <button role="tab" type="button" data-tab="invites" aria-selected="false">Invites <span id="c-invites"></span></button>
           <button role="tab" type="button" data-tab="drafts" aria-selected="false">Drafts <span id="c-drafts"></span></button>
           <button role="tab" type="button" data-tab="customers" aria-selected="false">Customers <span id="c-customers"></span></button>
         </div>
-        <input class="adm-search" id="q" type="search" placeholder="Search names, emails, links…" aria-label="Search">
+        <input class="adm-search" id="q" type="search" placeholder="Search names, emails, phone, payment ID…" aria-label="Search">
       </div>
 
+      <p class="adm-quick"><a href="https://dashboard.razorpay.com/app/payments" target="_blank" rel="noopener">Razorpay payments &amp; refunds ↗</a><a href="https://mail.zoho.in" target="_blank" rel="noopener">hello@ inbox ↗</a><a href="https://supabase.com/dashboard/project/xzffzlrczopdjorjlaon" target="_blank" rel="noopener">Supabase ↗</a></p>
       <div class="adm-list" id="list"></div>
       <p class="adm-empty" id="empty" hidden>Nothing here yet.</p>
     </section>
