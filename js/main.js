@@ -99,7 +99,7 @@ function renderFooter() {
       </div>
       <div class="footer-bottom">
         <span>© ${new Date().getFullYear()} SwipeInvite. All rights reserved.</span>
-        <span class="footer-legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="terms.html#refunds">Refunds</a><a href="admin.html" rel="nofollow">Team login</a></span>
+        <span class="footer-legal"><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="terms.html#refunds">Refunds</a><a href="admin.html" rel="nofollow">Team login</a></span>
       </div>
     </div>`;
 }
@@ -355,3 +355,25 @@ document.addEventListener("DOMContentLoaded", () => {
   initDetail();
   initReveal();
 });
+
+
+/* ---- Personal guest links (My invites and the "your invite is live" screen) ----
+   <div class="guest-maker" data-link="https://swipeinvite.in/i/…"> with an input,
+   a [data-guest-copy] button and a [data-guest-wa] link. */
+(function () {
+  const guestLink = (link, name) => link + (link.includes("?") ? "&" : "?") + "guest=" + encodeURIComponent(name.trim());
+  const gmUpdate = box => {
+    const name = box.querySelector("input").value.trim(), wa = box.querySelector("[data-guest-wa]");
+    const link = name ? guestLink(box.dataset.link, name) : box.dataset.link;
+    if (wa) wa.href = "https://wa.me/?text=" + encodeURIComponent(`${name ? "Dear " + name + ", you" : "You"}'re invited! 💌 Open our wedding invitation: ${link}`);
+    return link;
+  };
+  window.SIGuestLinks = { refresh: () => document.querySelectorAll(".guest-maker").forEach(gmUpdate) };
+  document.addEventListener("input", e => { const b = e.target.closest && e.target.closest(".guest-maker"); if (b) gmUpdate(b); });
+  document.addEventListener("toggle", e => { const b = e.target.querySelector && e.target.querySelector(".guest-maker"); if (b) gmUpdate(b); }, true);
+  document.addEventListener("click", async e => {
+    const btn = e.target.closest && e.target.closest("[data-guest-copy]"); if (!btn) return;
+    const box = btn.closest(".guest-maker"), link = gmUpdate(box), note = box.querySelector(".note");
+    try { await navigator.clipboard.writeText(link); note.textContent = "Copied: " + link; } catch (er) { note.textContent = link; }
+  });
+})();

@@ -205,7 +205,11 @@ function prettyDate(iso, opts) {
   if (isNaN(d)) return "";
   return d.toLocaleDateString("en-IN", opts || { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, " · ");
 }
+// Business email shown on the contact page and receipts
+const CONTACT_EMAIL = "hello@swipeinvite.in";
 function waLink(text, number = WHATSAPP_NUMBER) {
+  // until the real WhatsApp number is filled in above, "talk to us" links go to the contact page
+  if (number && /X/i.test(number)) return "/contact.html";
   return `https://wa.me/${number}${text ? "?text=" + encodeURIComponent(text) : ""}`;
 }
 
@@ -221,5 +225,8 @@ const GOOGLE_SIGNIN = true;
 /* ---------- Payment ----------
    DEMO_PAYMENT: true shows the demo checkout (no money moves).
    DEMO_PRICE is used while a template's price still says [PRICE]. */
-const DEMO_PAYMENT = true;
+// Real payments: set PAYMENTS_LIVE to true once Razorpay is approved and the
+// razorpay-order / razorpay-verify functions are deployed with your keys (see README).
+const PAYMENTS_LIVE = false;
+const DEMO_PAYMENT = !PAYMENTS_LIVE;
 const DEMO_PRICE = PRICE_NUM;

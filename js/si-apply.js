@@ -408,6 +408,55 @@
     if (document.body) addBtn(); else document.addEventListener("DOMContentLoaded", addBtn);
   }
 
+  // ---- Guest's own name on the link (?guest=Sharma+Family) ----
+  const guestName = (P.get("guest") || "").replace(/[<>&"]/g, "").trim().slice(0, 40);
+  if (guestName && slug === "kedarnath" && !location.hash) {
+    // Kedarnath reads the guest's name from the #part of the link
+    history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(guestName));
+  }
+  if (guestName && slug === "kerala") {
+    // Kerala has no greeting of its own: a small "Dear …" card on the cover, gone after the first tap
+    const g = document.createElement("div");
+    g.className = "si-guest";
+    g.innerHTML = '<small>Dear</small><b></b>';
+    g.querySelector("b").textContent = guestName;
+    const gs = document.createElement("style");
+    gs.textContent = ".si-guest{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);z-index:2147482000;text-align:center;padding:8px 18px;border-radius:999px;background:rgba(255,250,238,.86);color:#5A1419;font:500 15px/1.2 Georgia,serif;box-shadow:0 8px 22px -12px rgba(0,0,0,.5);transition:opacity .6s;pointer-events:none;white-space:nowrap}.si-guest small{display:block;font:600 9px/1.4 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#8A6420}.si-guest.out{opacity:0}";
+    document.head.appendChild(gs);
+    const put = () => document.body.appendChild(g);
+    if (document.body) put(); else document.addEventListener("DOMContentLoaded", put);
+    document.addEventListener("pointerdown", () => setTimeout(() => g.classList.add("out"), 900), { once: true, capture: true });
+  }
+
+  // ---- Views and RSVPs for the couple's "My invites" page (paid links only) ----
+  const inviteId = P.get("id");
+  if (inviteId && !P.has("preview")) {
+    const SB = "https://xzffzlrczopdjorjlaon.supabase.co", KEY = "sb_publishable_ljMTaYtzSgO6IAZChyu-6g_kuMmCsJX";
+    const logEvent = (kind, message) => {
+      try {
+        fetch(SB + "/rest/v1/rpc/log_invite_event", {
+          method: "POST", keepalive: true,
+          headers: { apikey: KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_id: inviteId, p_kind: kind, p_guest: guestName || null, p_message: message || null })
+        }).catch(() => {});
+      } catch (e) {}
+    };
+    // the couple opening their own invite from this device isn't counted
+    let mine = false;
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("si-order-") && (localStorage.getItem(k) || "").includes("/i/" + inviteId + '"')) mine = true; } } catch (e) {}
+    try {
+      if (!mine && !sessionStorage.getItem("si-viewed-" + inviteId)) { sessionStorage.setItem("si-viewed-" + inviteId, "1"); logEvent("view"); }
+    } catch (e) { if (!mine) logEvent("view"); }
+    // every design sends its RSVP as a WhatsApp message: keep a copy for the couple
+    window.addEventListener("click", e => {
+      const a = e.target && e.target.closest && e.target.closest('a[href*="wa.me/"],a[href*="api.whatsapp.com/"]');
+      if (!a || e.defaultPrevented) return;
+      let text = "";
+      try { text = new URL(a.href).searchParams.get("text") || ""; } catch (er) {}
+      if (text) logEvent("rsvp", text);
+    });
+  }
+
   const css = document.createElement("style");
   css.textContent = ".sample{display:none!important}";
   document.head.appendChild(css);

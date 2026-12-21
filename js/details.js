@@ -256,13 +256,14 @@
       <section class="pay" id="pay" aria-labelledby="pay-h">
         <header class="pay-head"><h3 id="pay-h">Payment</h3>${DEMO_PAYMENT ? '<span class="demo-badge">Demo · no money is charged</span>' : ""}</header>
         <div class="pay-sum"><span>${esc(t.name)} invite<small>${t.pages} animated pages, your own link, unlimited guests, no watermark</small></span><b id="pay-amt"></b></div>
-        <fieldset class="choice"><legend>Pay with</legend><div class="choice-row">
+        ${DEMO_PAYMENT ? `<fieldset class="choice"><legend>Pay with</legend><div class="choice-row">
           <label class="choice-opt"><input type="radio" name="paym" value="rzp" checked><span>UPI apps, cards &amp; netbanking</span></label>
           <label class="choice-opt"><input type="radio" name="paym" value="upi"><span>Scan UPI QR</span></label>
-        </div></fieldset>
+        </div></fieldset>` : ""}
         <div class="pay-panel" data-panel="rzp">
-          <p class="note">Secure checkout by Razorpay: Google Pay, PhonePe, Paytm, any card, netbanking or wallet.</p>
+          <p class="note">Secure checkout by Razorpay: Google Pay, PhonePe, Paytm, any UPI app, card, netbanking or wallet.</p>
           <button class="btn btn--primary" type="button" id="pay-rzp">Pay <span class="amt"></span></button>
+          <p class="error" id="pay-err" role="alert" hidden></p>
         </div>
         <div class="pay-panel" data-panel="upi" hidden>
           <div class="upi-box">
@@ -289,6 +290,14 @@
           <a class="btn btn--primary" id="share-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
           <a class="btn btn--outline" id="open-final" target="_blank" rel="noopener">Open my invite</a>
         </div>
+        <details class="acct-guest done-guest"><summary>Personal link for each guest</summary>
+          <p class="note">Type a guest's or family's name and the invite greets them by name.</p>
+          <div class="guest-maker" id="done-guest" data-link="">
+            <label><span>Guest or family name</span><input type="text" maxlength="40" placeholder="e.g. Sharma Family"></label>
+            <div class="guest-btns"><button class="btn btn--outline btn--sm" type="button" data-guest-copy>Copy link</button><a class="btn btn--primary btn--sm" data-guest-wa target="_blank" rel="noopener">Send on WhatsApp</a></div>
+            <p class="note" role="status"></p>
+          </div>
+        </details>
         <p class="note">Order <b id="order-id"></b>. Want to change something? Edit any page, then press <b>Update my link</b> here. There's no extra charge.</p>
         <button class="btn btn--outline btn--sm" type="button" id="republish">Update my link</button>
       </section>
@@ -525,7 +534,54 @@
 
   // Demo checkout window (stands in for Razorpay until a real account is connected)
   const dlg = $("checkout");
+
+  // ---- Real payments with Razorpay (when PAYMENTS_LIVE is on in data.js) ----
+  const loadRzp = () => window.Razorpay ? Promise.resolve() : new Promise((res, rej) => {
+    const sc = document.createElement("script");
+    sc.src = "https://checkout.razorpay.com/v1/checkout.js";
+    sc.onload = res; sc.onerror = () => rej(new Error("Couldn't open the payment window. Check your internet and try again."));
+    document.head.appendChild(sc);
+  });
+  async function livePay() {
+    const btn = $("pay-rzp"), err = $("pay-err"), label = btn.innerHTML;
+    const fail = m => { err.textContent = m; err.hidden = false; btn.disabled = false; btn.innerHTML = label; };
+    err.hidden = true; btn.disabled = true; btn.textContent = "Opening secure checkout…";
+    try {
+      await loadRzp();
+      const o = await SIStore.createOrder(t.slug);
+      const user = window.SIAuth && SIAuth.user;
+      const rzp = new Razorpay({
+        key: o.key_id, amount: o.amount, currency: o.currency, order_id: o.order_id,
+        name: "SwipeInvite", description: `${t.name} wedding invite`,
+        image: location.origin + "/assets/logo-mark.png",
+        prefill: { name: user ? SIAuth.name() : "", email: user ? (user.email || "") : "" },
+        notes: { names: coupleNames() },
+        theme: { color: "#5A1419" },
+        modal: { ondismiss: () => { btn.disabled = false; btn.innerHTML = label; } },
+        handler: async resp => {
+          btn.textContent = "Payment received. Making your link…";
+          try {
+            const r = await SIStore.verifyPayment({
+              order_id: resp.razorpay_order_id, payment_id: resp.razorpay_payment_id, signature: resp.razorpay_signature,
+              template: t.slug, data: diff(), names: coupleNames()
+            });
+            const prevSaved = JSON.parse(localStorage.getItem(ORDER) || "null");
+            const order = { id: resp.razorpay_payment_id, amount: priceNum, demo: false, at: new Date().toISOString(), method: "Razorpay",
+              editKey: r.edit_key || (prevSaved && prevSaved.id === r.id && prevSaved.order && prevSaved.order.editKey) || "" };
+            const saved = { order, link: `${location.origin}/i/${r.id}`, short: true, id: r.id, template: t.slug, names: coupleNames() };
+            try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
+            btn.disabled = false; btn.innerHTML = label;
+            showDone(saved, "Payment successful. A receipt is on its way from Razorpay.");
+          } catch (e) { fail(e.message + " Your payment reference: " + resp.razorpay_payment_id); }
+        }
+      });
+      rzp.on("payment.failed", r => fail("Payment didn't go through" + (r && r.error && r.error.description ? ": " + r.error.description : "") + ". No money was taken. Please try again."));
+      rzp.open();
+    } catch (e) { fail(e.message); }
+  }
+
   $("pay-rzp").addEventListener("click", () => {
+    if (PAYMENTS_LIVE) return livePay();
     dlg.querySelectorAll(".ck-amt").forEach(el => el.textContent = amount);
     dlg.querySelectorAll(".ck-step").forEach(x => x.hidden = x.dataset.s !== "pick");
     dlg.showModal();
@@ -582,6 +638,8 @@
     $("open-final").href = saved.link;
     $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`You're invited! 💌 Open our wedding invitation: ${saved.link}`);
     $("order-id").textContent = saved.order.id;
+    const gm = $("done-guest");
+    if (gm) { gm.dataset.link = saved.link; window.SIGuestLinks && SIGuestLinks.refresh(); }
     $("link-note").textContent = msg || "";
     $("done").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
   }

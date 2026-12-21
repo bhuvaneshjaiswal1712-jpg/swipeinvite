@@ -14,6 +14,22 @@
   const when = iso => { try { return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } };
   const share = link => "https://wa.me/?text=" + encodeURIComponent(`You're invited! 💌 Open our wedding invitation: ${link}`);
 
+  const ago = iso => { try { return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
+  function statsHTML(st) {
+    if (!st) return "";
+    const n = st.rsvps.length;
+    return `<p class="acct-stats"><span><b>${st.views}</b> ${st.views === 1 ? "view" : "views"}</span><span><b>${n}</b> ${n === 1 ? "RSVP" : "RSVPs"}</span></p>
+      ${n ? `<details class="acct-rsvps"><summary>See RSVPs</summary><ul>${st.rsvps.map(r => `<li><small>${esc(ago(r.at))}${r.guest ? " · link for " + esc(r.guest) : ""}</small><p>${esc(r.message || "")}</p></li>`).join("")}</ul></details>` : ""}`;
+  }
+  function guestHTML(link) {
+    return `<details class="acct-guest"><summary>Personal link for a guest</summary>
+      <div class="guest-maker" data-link="${esc(link)}">
+        <label><span>Guest or family name</span><input type="text" maxlength="40" placeholder="e.g. Sharma Family"></label>
+        <div class="guest-btns"><button class="btn btn--outline btn--sm" type="button" data-guest-copy>Copy link</button><a class="btn btn--primary btn--sm" data-guest-wa target="_blank" rel="noopener">Send on WhatsApp</a></div>
+        <p class="note" role="status"></p>
+      </div></details>`;
+  }
+
   function card(t, o) {
     return `<article class="acct-card">
       <div class="phone"><div class="screen"><img class="cover-img" src="${esc(t.cover)}" alt="" loading="lazy"></div></div>
@@ -21,6 +37,7 @@
         <p class="acct-tag ${o.paid ? "is-live" : ""}">${o.paid ? "Live" : "Draft"}${o.where ? " · " + esc(o.where) : ""}</p>
         <h3>${esc(o.names || "Your invite")}</h3>
         <p class="acct-meta">${esc(t.name)} design${o.date ? " · " + esc(o.date) : ""}</p>
+        ${o.paid ? statsHTML(o.stats) : ""}
         <div class="acct-btns">
           ${o.paid ? `<a class="btn btn--primary btn--sm" href="${esc(o.link)}" target="_blank" rel="noopener">Open</a>
             <a class="btn btn--outline btn--sm" href="${share(o.link)}" target="_blank" rel="noopener">Share</a>
@@ -28,6 +45,7 @@
           : `<a class="btn btn--primary btn--sm" href="details.html?t=${t.slug}">Continue</a>
             <a class="btn btn--outline btn--sm" href="details.html?t=${t.slug}&step=${(TEMPLATE_FORMS[t.slug].layers.length + 2)}">Pay &amp; publish</a>`}
         </div>
+        ${o.paid ? guestHTML(o.link) : ""}
       </div>
     </article>`;
   }
@@ -77,8 +95,8 @@
     const pic = SIAuth.avatar(), ic = $("acct-pic");
     if (pic) ic.style.backgroundImage = `url("${pic}")`; else ic.textContent = (SIAuth.name()[0] || "").toUpperCase();
     $("acct-lead").textContent = "Your invites and drafts, on every device you sign in to.";
-    const [inv, dr] = await Promise.all([SIStore.myInvites(), SIStore.myDrafts()]);
-    const paid = inv.filter(r => tplOf(r.template)).map(r => ({ t: tplOf(r.template), o: { paid: true, link: `${location.origin}/i/${r.id}`, names: namesOf(r.data), date: when(r.updated_at || r.created_at) } }));
+    const [inv, dr, stats] = await Promise.all([SIStore.myInvites(), SIStore.myDrafts(), SIStore.myStats ? SIStore.myStats() : {}]);
+    const paid = inv.filter(r => tplOf(r.template)).map(r => ({ t: tplOf(r.template), o: { paid: true, link: `${location.origin}/i/${r.id}`, names: namesOf(r.data), date: when(r.updated_at || r.created_at), stats: stats[r.id] || { views: 0, rsvps: [] } } }));
     const paidTpl = new Set(inv.map(r => r.template));
     const drafts = dr.filter(r => tplOf(r.template) && !paidTpl.has(r.template)).map(r => ({ t: tplOf(r.template), o: { names: namesOf(r.data), date: when(r.updated_at) } }));
     // add device-only items not yet in the account

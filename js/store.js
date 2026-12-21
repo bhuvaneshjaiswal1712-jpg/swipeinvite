@@ -31,7 +31,15 @@ window.SIStore = (function () {
         body: JSON.stringify({ data, updated_at: new Date().toISOString() })
       });
       if (r.ok && (await r.json()).length) return { link: `${origin}/i/${existingId}`, short: true, id: existingId, updated: true };
+      // paid without signing in: the edit key saved on this phone at payment time
+      const key = payment && payment.editKey;
+      if (key) {
+        const k = await api("rpc/update_invite_with_key", { method: "POST", body: JSON.stringify({ p_id: existingId, p_key: key, p_data: data }) });
+        if (k.ok && (await k.json()) === true) return { link: `${origin}/i/${existingId}`, short: true, id: existingId, updated: true };
+      }
+      if (typeof PAYMENTS_LIVE !== "undefined" && PAYMENTS_LIVE) throw new Error("We couldn't update this invite from here. Sign in with the Google account you paid with, or email hello@swipeinvite.in.");
     }
+    if (typeof PAYMENTS_LIVE !== "undefined" && PAYMENTS_LIVE) throw new Error("Please pay to create your invite link.");
     for (let tries = 0; tries < 4; tries++) {
       const id = `${slugify(names)}-${code()}`;
       const r = await api("invites", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id, template, data, payment }) });
@@ -40,6 +48,12 @@ window.SIStore = (function () {
     }
     throw new Error("Could not create a link, please try again");
   }
+
+  // Razorpay (real payments): the order is made and checked on the server, never in the browser
+  const fn = (name, body) => fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: "POST", headers: head(), body: JSON.stringify(body) })
+    .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Payment problem (" + r.status + ")"); return j; });
+  const createOrder = template => fn("razorpay-order", { template });
+  const verifyPayment = body => fn("razorpay-verify", body);
 
   // Guests: read one invite by its link id
   async function load(id) {
@@ -73,6 +87,18 @@ window.SIStore = (function () {
     if (!signedIn()) return [];
     const r = await api("invites?select=id,template,data,payment,created_at,updated_at&order=created_at.desc");
     return r.ok ? r.json() : [];
+  }
+
+  // Views and RSVPs for each of the signed-in couple's invites: { id: { views, rsvps: [{guest, message, at}] } }
+  async function myStats() {
+    if (!signedIn()) return {};
+    try {
+      const r = await api("rpc/my_invite_stats", { method: "POST", body: "{}" });
+      if (!r.ok) return {};
+      const out = {};
+      (await r.json()).forEach(x => { out[x.invite_id] = { views: +x.views || 0, rsvps: x.rsvps || [] }; });
+      return out;
+    } catch (e) { return {}; }
   }
 
   // The couple's own song: stored in the public "songs" bucket, returns its web address
@@ -117,5 +143,5 @@ window.SIStore = (function () {
     return `${SUPABASE_URL}/storage/v1/object/public/photos/${path}`;
   }
 
-  return { online, publish, load, getDraft, saveDraft, myDrafts, myInvites, uploadSong, uploadPhoto };
+  return { online, publish, load, createOrder, verifyPayment, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
 })();
