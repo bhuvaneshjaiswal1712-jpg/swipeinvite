@@ -6,14 +6,11 @@
 
 // ---- Your plans and prices (change these) ----
 // A template's plan is set by how many pages it has:
-//   Classic   = 4–5 pages      Signature = 6 or more pages
-// Customizable is a fully custom invite: customers request a quote.
-const PLANS = {
-  classic:   { name: "Classic",      pages: "4–5 pages",       price: "₹[PRICE]" },
-  signature: { name: "Signature",    pages: "6 or more pages", price: "₹[PRICE]" },
-  custom:    { name: "Customizable", pages: "Any pages",       price: "On request" }
-};
-const planFor = pages => (pages <= 5 ? "classic" : "signature");
+// One simple price: every design, every feature, one wedding.
+const PRICE = "₹2,799";
+const PRICE_NUM = 2799;
+const PLANS = { all: { name: "SwipeInvite", pages: "All pages", price: PRICE } };   // kept so older code still works
+const planFor = () => "all";
 
 // ---- WhatsApp number for orders and "Talk to us" (country code, no + or spaces) ----
 const WHATSAPP_NUMBER = "91XXXXXXXXXX";
@@ -170,7 +167,7 @@ const TEMPLATES = [
     demo: "invites/cathedral-premium/", cover: "assets/covers/cathedral-premium.webp"
   }
 ];
-TEMPLATES.forEach(t => { if (!t.soon) { t.plan = t.plan || planFor(t.pages); t.price = PLANS[t.plan].price; } });
+TEMPLATES.forEach(t => { if (!t.soon) { t.plan = "all"; t.price = PRICE; } });
 function findShowcase(slug) {
   const live = TEMPLATES.filter(t => !t.soon);
   return live.find(t => t.slug === slug) || live[0];
@@ -225,4 +222,4 @@ const GOOGLE_SIGNIN = true;
    DEMO_PAYMENT: true shows the demo checkout (no money moves).
    DEMO_PRICE is used while a template's price still says [PRICE]. */
 const DEMO_PAYMENT = true;
-const DEMO_PRICE = 999;
+const DEMO_PRICE = PRICE_NUM;

@@ -255,7 +255,7 @@
       <div class="review" id="review"></div>
       <section class="pay" id="pay" aria-labelledby="pay-h">
         <header class="pay-head"><h3 id="pay-h">Payment</h3>${DEMO_PAYMENT ? '<span class="demo-badge">Demo · no money is charged</span>' : ""}</header>
-        <div class="pay-sum"><span>${esc(PLANS[t.plan].name)} plan · ${esc(t.name)} invite<small>${t.pages} animated pages, your own link, unlimited guests, no watermark</small></span><b id="pay-amt"></b></div>
+        <div class="pay-sum"><span>${esc(t.name)} invite<small>${t.pages} animated pages, your own link, unlimited guests, no watermark</small></span><b id="pay-amt"></b></div>
         <fieldset class="choice"><legend>Pay with</legend><div class="choice-row">
           <label class="choice-opt"><input type="radio" name="paym" value="rzp" checked><span>UPI apps, cards &amp; netbanking</span></label>
           <label class="choice-opt"><input type="radio" name="paym" value="upi"><span>Scan UPI QR</span></label>

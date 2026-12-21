@@ -23,8 +23,8 @@
     }
   } catch (e) { data = null; }
 
-  // ---- Watermark: on every demo and preview; a paid link (#d=… or ?id=…) has none ----
-  const paidLink = location.hash.startsWith("#d=") || !!P.get("id");
+  // ---- Watermark: on every demo, preview and #d= link; only a paid short link (?id=… from /i/…) has none ----
+  const paidLink = !!P.get("id");
   if (!paidLink) {
     const logo = new URL("../../assets/logo-mark.png", location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "")).href;
     const st = document.createElement("style");

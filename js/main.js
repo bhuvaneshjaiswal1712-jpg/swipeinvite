@@ -94,7 +94,7 @@ function renderFooter() {
           <a href="index.html#pricing">Pricing</a>
           <a href="index.html#faq">FAQ</a>
           <a href="${waLink("Hi SwipeInvite!")}" target="_blank" rel="noopener">WhatsApp us</a>
-          <a href="${esc(INSTAGRAM_URL)}" target="_blank" rel="noopener">Instagram</a>
+          ${/instagram\.com\/[^/]+/.test(INSTAGRAM_URL) ? `<a href="${esc(INSTAGRAM_URL)}" target="_blank" rel="noopener">Instagram</a>` : ""}
         </nav>
       </div>
       <div class="footer-bottom">
@@ -149,7 +149,7 @@ function templateCard(t) {
     <a class="card-preview" href="template.html?t=${t.slug}" aria-label="${esc(t.name)} template details">${cover}<span class="live-badge">Live demo</span></a>
     <div class="card-body">
       <div class="card-meta"><h3><a href="template.html?t=${t.slug}">${esc(t.name)}</a></h3><span class="price">${esc(t.price)}</span></div>
-      <p class="card-plan">${esc(PLANS[t.plan].name)} plan · ${t.pages} pages</p>
+      <p class="card-plan">${t.pages} animated pages · all included</p>
       <p class="tags">${esc(t.region)} · ${esc(t.style)}</p>
       ${t.opening ? `<p class="card-line">Opens with: <b>${esc(t.opening)}</b></p>` : ""}
     </div>
@@ -248,14 +248,8 @@ function initHome() {
   in1.addEventListener("input", draw); in2.addEventListener("input", draw); draw();
 
   // Prices and WhatsApp links from data.js
-  document.querySelectorAll("[data-plan]").forEach(el => { const pl = PLANS[el.dataset.plan]; if (pl) el.textContent = pl.price; });
+  document.querySelectorAll("[data-plan]").forEach(el => { el.textContent = PRICE; });
 
-  // Phones: pricing and reviews swipe sideways; start the plans on Signature
-  const pr = document.querySelector(".pricing");
-  if (pr && matchMedia("(max-width: 700px)").matches) {
-    const f = pr.querySelector(".plan--featured");
-    if (f) requestAnimationFrame(() => { pr.scrollLeft = f.offsetLeft - (pr.clientWidth - f.offsetWidth) / 2; });
-  }
   const talk = document.getElementById("talk-link");
   if (talk) talk.href = "custom.html";
 }
@@ -308,7 +302,7 @@ function initDetail() {
   root.querySelector("[data-tags]").textContent = `${t.region} · ${t.style}`;
   root.querySelector("[data-blurb]").textContent = t.blurb;
   document.querySelectorAll("[data-price]").forEach(e => e.textContent = t.price);
-  document.querySelectorAll("[data-plan-name]").forEach(e => e.textContent = `${PLANS[t.plan].name} plan · ${t.pages} animated pages`);
+  document.querySelectorAll("[data-plan-name]").forEach(e => e.textContent = `${t.pages} animated pages · everything included`);
   document.querySelectorAll("[data-tname]").forEach(e => e.textContent = t.name);
   // These invites come fully designed, so the colour and name pickers are not used here
   root.querySelectorAll(".opt").forEach(el => el.remove());
