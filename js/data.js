@@ -13,7 +13,7 @@ const PLANS = { all: { name: "SwipeInvite", pages: "All pages", price: PRICE } }
 const planFor = () => "all";
 
 // ---- WhatsApp number for orders and "Talk to us" (country code, no + or spaces) ----
-const WHATSAPP_NUMBER = "91XXXXXXXXXX";
+const WHATSAPP_NUMBER = "918619038319";
 
 // ---- Social links (footer) ----
 const INSTAGRAM_URL = "https://instagram.com/";
