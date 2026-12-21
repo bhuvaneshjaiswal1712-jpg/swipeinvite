@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Customizable invite – request a quote – SwipeInvite</title>
+  <title>Custom invite – request a quote – SwipeInvite</title>
   <meta name="description" content="Tell us about your wedding and get a quote for a fully custom animated invite.">
   <meta name="theme-color" content="#FBF6EC">
   <link rel="icon" href="assets/favicon.png">
@@ -18,7 +18,7 @@
 
   <main class="wrap quote-page">
     <section class="quote-intro">
-      <p class="eyebrow">Customizable plan</p>
+      <p class="eyebrow">Custom design</p>
       <h1>An invite made <em>around your wedding</em></h1>
       <p class="lead">Your own theme, colours and pages, the two of you painted from your photos, any language. Tell us a little about your wedding and we'll send you a quote on WhatsApp, usually within a day.</p>
       <ul class="quote-points">
@@ -59,7 +59,7 @@
       const v = id => document.getElementById(id).value.trim();
       if (!v("q-name") || !v("q-theme")) { document.getElementById("q-err").hidden = false; document.getElementById(v("q-name") ? "q-theme" : "q-name").focus(); return; }
       document.getElementById("q-err").hidden = true;
-      const lines = ["Hi SwipeInvite! I'd like a quote for a *Customizable* invite.", "",
+      const lines = ["Hi SwipeInvite! I'd like a quote for a *custom* invite.", "",
         `*Name:* ${v("q-name")}`, v("q-couple") && `*Couple:* ${v("q-couple")}`,
         v("q-date") && `*Wedding date:* ${new Date(v("q-date") + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}`,
         v("q-city") && `*City:* ${v("q-city")}`, `*Pages:* ${v("q-pages")}`, `*Language:* ${v("q-lang")}`,

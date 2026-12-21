@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /account.html
+Disallow: /i/
+Sitemap: https://swipeinvite.in/sitemap.xml

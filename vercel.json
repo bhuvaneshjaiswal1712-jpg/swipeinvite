@@ -1,5 +1,20 @@
 {
   "rewrites": [
-    { "source": "/i/:id", "destination": "/i/index.html" }
+    {
+      "source": "/i/:id",
+      "destination": "/i/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/create.html",
+      "destination": "/templates.html",
+      "permanent": true
+    },
+    {
+      "source": "/demo.html",
+      "destination": "/templates.html",
+      "permanent": true
+    }
   ]
 }
