@@ -227,6 +227,6 @@ const GOOGLE_SIGNIN = true;
    DEMO_PRICE is used while a template's price still says [PRICE]. */
 // Real payments: set PAYMENTS_LIVE to true once Razorpay is approved and the
 // razorpay-order / razorpay-verify functions are deployed with your keys (see README).
-const PAYMENTS_LIVE = false;
+const PAYMENTS_LIVE = true;
 const DEMO_PAYMENT = !PAYMENTS_LIVE;
 const DEMO_PRICE = PRICE_NUM;
