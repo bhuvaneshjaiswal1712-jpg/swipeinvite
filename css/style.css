@@ -1318,3 +1318,22 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 .photo-field .photo-pick { display: flex; justify-content: center; text-align: center; }
 .field .photo-pick, .photo-field .photo-pick span { color: var(--cream); font-weight: 600; font-size: 13px; }
 @media (max-width: 600px) { .photo-box { max-width: 170px; } }
+
+/* ---------- Pricing: one price for every design ---------- */
+.price-one { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 0; max-width: 940px; margin: 0 auto; background: var(--ivory); border: 1px solid var(--sand); border-radius: 28px; overflow: hidden; box-shadow: 0 30px 60px -40px rgba(61,11,16,.45); }
+.price-one-amt { background: var(--maroon); color: var(--cream); padding: 40px 34px; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
+.price-one-label { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-light); }
+.price-one-amt .amount { color: var(--cream); font: 500 64px/1 var(--f-display); }
+.price-one-amt .amount small { font: 500 16px var(--f-body); color: var(--gold-light); }
+.price-one-note { margin: 0 0 8px; font-size: 13.5px; color: rgba(247,231,198,.82); }
+.price-one-list { list-style: none; margin: 0; padding: 34px 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 26px; align-content: center; }
+.price-one-list li { position: relative; padding-left: 26px; font-size: 14.5px; color: var(--ink, #3d2a24); line-height: 1.45; }
+.price-one-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.5L12 5.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat; }
+.price-custom { text-align: center; margin: 22px auto 0; font-size: 14.5px; color: var(--muted); max-width: 640px; }
+.price-custom a { color: var(--maroon); font-weight: 600; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .price-one { grid-template-columns: 1fr; border-radius: 22px; }
+  .price-one-amt { padding: 28px 22px; }
+  .price-one-amt .amount { font-size: 54px; }
+  .price-one-list { grid-template-columns: 1fr; padding: 24px 22px; gap: 11px; }
+}
