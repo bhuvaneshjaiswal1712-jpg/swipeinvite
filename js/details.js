@@ -569,7 +569,7 @@
       const res = await SIStore.publish(t.slug, diff(), coupleNames(), order, prev && prev.id);
       const saved = { order, link: res.link, short: res.short, id: res.id, template: t.slug, names: coupleNames() };
       try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
-      showDone(saved, res.short ? "" : "Demo link: it holds your details inside it, so it's long. Short links like swipeinvite.vercel.app/i/your-names switch on once the site's database is connected.");
+      showDone(saved, res.short ? "" : "Demo link: it holds your details inside it, so it's long. Short links like swipeinvite.in/i/your-names switch on once the site's database is connected.");
     } catch (e) {
       $("pay").hidden = false; $("done").hidden = true;
       alertBox(e.message);
