@@ -48,6 +48,13 @@ window.SIAuth = (function () {
       if (!client) return;
       await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnTo || location.href } });
     },
+    // Team dashboard: email + password (accounts are created in Supabase → Authentication → Users)
+    async signInWithPassword(email, password) {
+      await ready;
+      if (!client) throw new Error("Sign-in isn't available right now.");
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(/invalid/i.test(error.message) ? "Wrong email or password." : error.message);
+    },
     async signOut() { await ready; if (client) await client.auth.signOut(); }
   };
 })();

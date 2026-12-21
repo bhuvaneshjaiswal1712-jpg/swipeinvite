@@ -33,26 +33,45 @@
     return txt ? JSON.parse(txt) : null;
   }
 
-  let db = { invites: [], drafts: [], customers: [] }, tab = "invites";
+  let db = { payments: [], invites: [], drafts: [], customers: [] }, stat = {}, tab = "payments";
 
   const ic = {
     open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    rupee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 5h10M7 9h10M7 5c5 0 6 8 0 8l7 6"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>'
   };
   const who = r => r.email ? `<span class="adm-who">${esc(r.customer || r.email)}${r.customer ? ` <small>${esc(r.email)}</small>` : ""}</span>` : `<span class="adm-who adm-guest">Guest checkout</span>`;
   const thumb = slug => { const t = TEMPLATES.find(x => x.slug === slug); return t ? `<img class="adm-thumb" src="${esc(t.cover)}" alt="" loading="lazy">` : `<span class="adm-thumb"></span>`; };
 
+  function rowPayment(r) {
+    const inv = db.invites.find(i => i.id === r.invite_id), link = r.invite_id ? `${location.origin}/i/${r.invite_id}` : "";
+    return `<article class="adm-row">
+      ${inv ? thumb(inv.template) : `<span class="adm-thumb adm-thumb--rupee">${ic.rupee}</span>`}
+      <div class="adm-info">
+        <div class="adm-line1"><b>${inr(r.amount)}</b><span class="adm-pill adm-pill--live">Paid</span>${r.method ? `<span class="adm-pill">${esc(String(r.method).toUpperCase())}</span>` : ""}</div>
+        <p class="adm-sub">${esc(inv ? (names(inv.data) || "Unnamed invite") + " · " + tplName(inv.template) : (r.invite_id ? "Invite deleted" : "No invite link"))}</p>
+        <p class="adm-sub">${r.email ? esc(r.email) : ""}${r.email && r.contact ? " · " : ""}${r.contact ? esc(r.contact) : ""}</p>
+        <p class="adm-sub"><span class="adm-link">${esc(r.payment_id)}</span> · ${when(r.created_at)} ${new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</p>
+      </div>
+      <div class="adm-acts">
+        <a class="adm-act" href="https://dashboard.razorpay.com/app/payments/${encodeURIComponent(r.payment_id)}" target="_blank" rel="noopener" title="Open in Razorpay (refunds)">${ic.rupee}<span>Razorpay</span></a>
+        ${link ? `<a class="adm-act" href="${esc(link)}" target="_blank" rel="noopener" title="Open invite">${ic.open}<span>Invite</span></a>` : ""}
+        ${r.contact ? `<a class="adm-act" href="https://wa.me/${esc(String(r.contact).replace(/\D/g, ""))}" target="_blank" rel="noopener" title="WhatsApp customer">${ic.mail}<span>WhatsApp</span></a>` : ""}
+      </div>
+    </article>`;
+  }
   function rowInvite(r) {
-    const link = `${location.origin}/i/${r.id}`, p = r.payment || {};
+    const link = `${location.origin}/i/${r.id}`, p = r.payment || {}, st = stat[r.id] || { views: 0, rsvps: 0 };
     return `<article class="adm-row">
       ${thumb(r.template)}
       <div class="adm-info">
         <div class="adm-line1"><b>${esc(names(r.data) || "Unnamed invite")}</b><span class="adm-pill adm-pill--live">Live</span>${p.demo ? '<span class="adm-pill">Demo pay</span>' : ""}</div>
         <p class="adm-sub">${esc(tplName(r.template))} · <span class="adm-link">/i/${esc(r.id)}</span></p>
         <p class="adm-sub">${who(r)}</p>
-        <p class="adm-sub">${p.amount ? inr(p.amount) + " · " : ""}${esc(p.method || "")}${p.id ? " · " + esc(p.id) : ""} · ${when(r.created_at)}${r.updated_at && r.updated_at !== r.created_at ? " · edited " + ago(r.updated_at) : ""}</p>
+        <p class="adm-sub">${p.amount ? inr(p.amount) + " · " : ""}${esc(p.method || "")}${p.payment_id || p.id ? " · " + esc(p.payment_id || p.id) : ""} · ${when(r.created_at)}${r.updated_at && r.updated_at !== r.created_at ? " · edited " + ago(r.updated_at) : ""}</p>
+        <p class="adm-sub adm-stat-line"><b>${st.views}</b> views · <b>${st.rsvps}</b> RSVPs${st.last_view ? " · last opened " + ago(st.last_view) : ""}</p>
       </div>
       <div class="adm-acts">
         <a class="adm-act" href="${esc(link)}" target="_blank" rel="noopener" title="Open">${ic.open}<span>Open</span></a>
@@ -97,26 +116,41 @@
   function draw() {
     const q = $("q").value.trim().toLowerCase();
     const rows = db[tab].filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
-    const fn = { invites: rowInvite, drafts: rowDraft, customers: rowCustomer }[tab];
+    const fn = { payments: rowPayment, invites: rowInvite, drafts: rowDraft, customers: rowCustomer }[tab];
     $("list").innerHTML = rows.map(fn).join("");
     show("empty", !rows.length);
-    $("empty").textContent = q ? "No matches." : "Nothing here yet.";
+    $("empty").textContent = q ? "No matches." : (tab === "payments" ? "No real payments yet. They appear here the moment a customer pays." : "Nothing here yet.");
   }
   function stats() {
+    const real = db.payments, now = new Date();
+    const sum = a => a.reduce((t, r) => t + (Number(r.amount) || 0), 0);
+    const month = real.filter(r => { const d = new Date(r.created_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+    const today = real.filter(r => new Date(r.created_at).toDateString() === now.toDateString());
+    $("s-pay").textContent = inr(sum(real));
+    $("s-pay-sub").textContent = `${real.length} payment${real.length === 1 ? "" : "s"}${today.length ? ` · ${today.length} today` : ""}`;
+    $("s-month").textContent = inr(sum(month));
+    $("s-month-sub").textContent = `${month.length} order${month.length === 1 ? "" : "s"} in ${now.toLocaleDateString("en-IN", { month: "long" })}`;
+    const demo = db.invites.filter(r => r.payment && r.payment.demo).length;
     $("s-live").textContent = db.invites.length;
+    $("s-live-sub").textContent = demo ? `${demo} from demo checkout` : "";
+    const v = Object.values(stat);
+    $("s-views").textContent = v.reduce((t, x) => t + x.views, 0).toLocaleString("en-IN");
+    $("s-rsvps").textContent = v.reduce((t, x) => t + x.rsvps, 0) + " RSVPs";
     $("s-drafts").textContent = db.drafts.length;
     $("s-cust").textContent = db.customers.length;
-    const total = db.invites.reduce((a, r) => a + (Number(r.payment && r.payment.amount) || 0), 0);
-    $("s-pay").textContent = inr(total);
-    $("s-demo").textContent = db.invites.some(r => r.payment && r.payment.demo) ? "(demo)" : "";
-    ["invites", "drafts", "customers"].forEach(k => $("c-" + k).textContent = db[k].length);
+    ["payments", "invites", "drafts", "customers"].forEach(k => $("c-" + k).textContent = db[k].length);
   }
 
   async function load() {
     $("refresh").disabled = true;
     try {
-      const d = await rpc("admin_overview");
-      db = { invites: d.invites || [], drafts: d.drafts || [], customers: d.customers || [] };
+      const [d, pays, st] = await Promise.all([
+        rpc("admin_overview"),
+        rpc("admin_payments").catch(() => []),
+        rpc("admin_invite_stats").catch(() => [])
+      ]);
+      db = { payments: pays || [], invites: d.invites || [], drafts: d.drafts || [], customers: d.customers || [] };
+      stat = {}; (st || []).forEach(x => { stat[x.invite_id] = { views: +x.views || 0, rsvps: +x.rsvps || 0, last_view: x.last_view }; });
       stats(); draw();
     } catch (e) {
       if (e.status === 403 || e.status === 401 || e.status === 400) return denied();
@@ -143,7 +177,7 @@
     let ok = false;
     try { ok = await rpc("is_admin"); } catch (e) { if (e.status === 404) { message("Run admin-setup.sql in Supabase first."); return; } }
     if (!ok) return denied();
-    $("adm-first").textContent = full.split(/[\s@]/)[0];
+    $("adm-first").textContent = full.includes("@") ? "team" : full.split(/\s/)[0];
     show("dash", true);
     load();
   }
@@ -179,6 +213,16 @@
         toast("Deleted"); load();
       } catch (er) { toast("Couldn't delete (" + er.message + ")"); }
     }
+  });
+  // email + password sign-in (hello@swipeinvite.in)
+  $("pw-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const em = $("pw-email").value.trim(), pw = $("pw-pass").value, err = $("pw-err"), btn = $("pw-btn");
+    if (!em || !pw) { err.textContent = "Enter your email and password."; err.hidden = false; return; }
+    err.hidden = true; btn.disabled = true; btn.textContent = "Signing in…";
+    try { await SIAuth.signInWithPassword(em, pw); $("pw-pass").value = ""; }
+    catch (er) { err.textContent = er.message; err.hidden = false; }
+    finally { btn.disabled = false; btn.textContent = "Sign in"; }
   });
   $("q").addEventListener("input", draw);
   $("refresh").addEventListener("click", load);
