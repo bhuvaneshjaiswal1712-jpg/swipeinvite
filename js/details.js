@@ -256,6 +256,23 @@
       <section class="pay" id="pay" aria-labelledby="pay-h">
         <header class="pay-head"><h3 id="pay-h">Payment</h3>${DEMO_PAYMENT ? '<span class="demo-badge">Demo · no money is charged</span>' : ""}</header>
         <div class="pay-sum"><span>${esc(t.name)} invite<small>${t.pages} animated pages, your own link, unlimited guests, no watermark</small></span><b id="pay-amt"></b></div>
+        <div class="save-warn" id="save-warn" hidden>
+          <h4><span class="sw-ic" aria-hidden="true">!</span>Log in before you pay, so you don't lose your invite</h4>
+          <table>
+            <thead><tr><td></td><th scope="col">With login</th><th scope="col">Without login</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Get your invite link</th><td class="y">Yes</td><td class="y">Yes</td></tr>
+              <tr><th scope="row">Open and edit it</th><td class="y">On any phone</td><td class="n">Only on this device</td></tr>
+              <tr><th scope="row">See guest views and RSVPs in one list</th><td class="y">Yes</td><td class="n">No</td></tr>
+              <tr><th scope="row">If you change phone or clear your browser</th><td class="y">Nothing is lost</td><td class="n">You must contact us</td></tr>
+            </tbody>
+          </table>
+          <p class="sw-app" id="sw-app" hidden>Google login may not work inside this app. If it doesn't, continue without login and keep your invite link safe.</p>
+          <button class="btn btn--primary g-btn" type="button" data-signin><span class="g" aria-hidden="true">G</span>Log in with Google</button>
+          <button class="sw-skip" type="button" id="sw-skip">Continue without login</button>
+        </div>
+        <p class="save-ok" id="save-ok" hidden></p>
+        <div id="pay-choices">
         ${DEMO_PAYMENT ? `<fieldset class="choice"><legend>Pay with</legend><div class="choice-row">
           <label class="choice-opt"><input type="radio" name="paym" value="rzp" checked><span>UPI apps, cards &amp; netbanking</span></label>
           <label class="choice-opt"><input type="radio" name="paym" value="upi"><span>Scan UPI QR</span></label>
@@ -285,6 +302,7 @@
           </div>
         </div>
         <p class="note pay-help">Questions before paying? <a href="${waLink(`Hi SwipeInvite! I have a question about the ${t.name} invite.`)}" target="_blank" rel="noopener">Chat with us on WhatsApp</a></p>
+      </div>
       </section>
       <section class="done" id="done" hidden aria-live="polite">
         <p class="label" id="done-label">Payment received${DEMO_PAYMENT ? " (demo)" : ""}</p>
@@ -295,6 +313,11 @@
         <div class="send-row">
           <a class="btn btn--primary" id="share-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
           <a class="btn btn--outline" id="open-final" target="_blank" rel="noopener">Open my invite</a>
+        </div>
+        <div class="save-warn" id="done-save" hidden>
+          <h4><span class="sw-ic" aria-hidden="true">!</span>This invite is saved only on this device</h4>
+          <p>Log in to add it to your account. You can then edit it from any phone and see your guests' views and RSVPs.</p>
+          <button class="btn btn--primary g-btn" type="button" data-signin><span class="g" aria-hidden="true">G</span>Log in with Google</button>
         </div>
         <details class="acct-guest done-guest"><summary>Personal link for each guest</summary>
           <p class="note">Type a guest's or family's name and the invite greets them by name.</p>
@@ -540,6 +563,7 @@
   }
 
   // Demo checkout window (stands in for Razorpay until a real account is connected)
+  let showSaveNudge = () => {};
   const dlg = $("checkout");
 
   // ---- Real payments with Razorpay (when PAYMENTS_LIVE is on in data.js) ----
@@ -726,6 +750,7 @@
   }
   function alertBox(msg) { const n = $("link-note"); n.textContent = msg; }
   function showDone(saved, msg) {
+    setTimeout(() => showSaveNudge(), 0);
     $("pay").hidden = true; $("done").hidden = false;
     $("final-link").value = saved.link;
     $("open-final").href = saved.link;
@@ -767,13 +792,26 @@
   $("pv-reload").addEventListener("click", () => refreshPreview(true));
 
   // ---- Google sign-in (only when the account system is switched on) ----
-  document.addEventListener("click", e => { if (e.target.closest("[data-signin]")) SIAuth.signIn(location.href); });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-signin]"); if (b) SIAuth.signIn(b.closest(".save-warn") ? `${location.origin}${location.pathname}?t=${t.slug}&step=${TOTAL}` : location.href); });
   if (window.SIAuth && SIAuth.enabled) {
-    const nudge = () => { const n = $("signin-nudge"); if (n) n.hidden = !!SIAuth.user; };
+    // payment page: choose login (recommended) or continue without it, then the Pay button shows
+    let skipped = false; try { skipped = sessionStorage.getItem("si-nologin") === "1"; } catch (e) {}
+    if (/Instagram|FBAN|FBAV|FB_IAB|Snapchat|Line\//i.test(navigator.userAgent)) $("sw-app").hidden = false;
+    const nudge = () => {
+      const u = SIAuth.user, n = $("signin-nudge"); if (n) n.hidden = !!u;
+      const ask = !u && !skipped && !pendingPaid();
+      $("save-warn").hidden = !ask; $("pay-choices").hidden = ask;
+      $("save-ok").hidden = !u; if (u) $("save-ok").textContent = `✓ Your invite will be saved to ${u.email || "your account"}`;
+      const o = (() => { try { return JSON.parse(localStorage.getItem(ORDER) || "null"); } catch (e) { return null; } })();
+      $("done-save").hidden = !!u || !(o && o.order && o.order.editKey);
+    };
+    showSaveNudge = nudge;
+    $("sw-skip").addEventListener("click", () => { skipped = true; try { sessionStorage.setItem("si-nologin", "1"); } catch (e) {} nudge(); $("pay-rzp").focus(); });
     SIAuth.onChange(nudge);
     SIAuth.ready.then(async () => {
       nudge();
       if (!SIAuth.user) return;
+      if (await SIStore.claimDevice()) $("link-note").textContent = "Saved to your account. Find it in My invites on any phone.";
       const row = await SIStore.getDraft(t.slug);
       const localAt = +(localStorage.getItem(KEY + "-at") || 0);
       if (row && new Date(row.updated_at).getTime() > localAt) {

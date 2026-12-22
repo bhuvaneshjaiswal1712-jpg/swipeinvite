@@ -126,6 +126,7 @@
     const pic = SIAuth.avatar(), ic = $("acct-pic");
     if (pic) ic.style.backgroundImage = `url("${pic}")`; else ic.textContent = (SIAuth.name()[0] || "").toUpperCase();
     $("acct-lead").textContent = "Your invites and drafts, on every device you sign in to.";
+    await SIStore.claimDevice();
     const [inv, dr, stats] = await Promise.all([SIStore.myInvites(), SIStore.myDrafts(), SIStore.myStats ? SIStore.myStats() : {}]);
     const paid = inv.filter(r => tplOf(r.template)).map(r => ({ t: tplOf(r.template), o: { paid: true, link: `${location.origin}/i/${r.id}`, names: namesOf(r.data), date: when(r.updated_at || r.created_at), stats: stats[r.id] || { views: 0, rsvps: [] }, ...(r.payment && r.payment.payment_id && !r.payment.test && !r.payment.team && !r.payment.demo ? { reviewId: r.id } : {}), editsLeft: r.edits_allowed != null ? Math.max(0, r.edits_allowed - (r.edit_count || 0)) : null } }));
     const paidTpl = new Set(inv.map(r => r.template));

@@ -76,6 +76,23 @@ window.SIStore = (function () {
   const createOrder = (template, data, names, test) => fn("razorpay-order", { template, data, names, ...(test ? { test: true } : {}) });
   // "was this order paid?" (order id + the claim code this phone was given when checkout opened)
   const claimOrder = (order_id, claim) => fn("razorpay-verify", { order_id, claim });
+  // Paid without logging in, logged in later: add this device's invites to the account
+  async function claimDevice() {
+    if (!signedIn()) return 0;
+    let n = 0;
+    const keys = []; try { for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) {}
+    for (const k of keys.filter(k => k && k.startsWith("si-order-"))) {
+      try {
+        const o = JSON.parse(localStorage.getItem(k) || "null"), key = o && o.order && o.order.editKey;
+        if (!key || !o.id || localStorage.getItem("si-claimed-" + o.id)) continue;
+        const r = await api("rpc/claim_invite", { method: "POST", body: JSON.stringify({ p_id: o.id, p_key: key }) });
+        if (!r.ok) continue;
+        if (await r.json() === true) n++;
+        localStorage.setItem("si-claimed-" + o.id, "1");
+      } catch (e) {}
+    }
+    return n;
+  }
   async function submitReview(p) {
     const r = await api("rpc/submit_review", { method: "POST", body: JSON.stringify(p) });
     if (!r.ok) throw new Error("Couldn't send your review. Please try again.");
@@ -171,7 +188,7 @@ window.SIStore = (function () {
     return `${SUPABASE_URL}/storage/v1/object/public/photos/${path}`;
   }
 
-  return { online, publish, load, teamCreate, createOrder, verifyPayment, claimOrder, submitReview, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
+  return { online, publish, load, teamCreate, createOrder, verifyPayment, claimOrder, claimDevice, submitReview, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
 })();
 
 /* A Razorpay payment that succeeded but whose link hasn't been made yet (connection dropped, phone locked…) */
