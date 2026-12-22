@@ -1389,3 +1389,7 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 .adm-quick { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: -6px 0 14px; font-size: 13px; }
 .adm-quick a { color: var(--maroon); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--gold); }
 @media (max-width: 760px) { .adm-stats { grid-template-columns: 1fr 1fr; } }
+.acct-edits { margin: 2px 0 4px; font-size: 13px; color: var(--muted); }
+.acct-edits b { color: var(--maroon); }
+.acct-edits a { color: var(--maroon); font-weight: 600; }
+#edits-left { font-weight: 600; color: var(--maroon); }
