@@ -171,80 +171,106 @@ function templateCard(t) {
   </article>`;
 }
 
+/* ---------- Home hero gate: a different couple every time the doors open ---------- */
+function initGate() {
+  const gate = document.getElementById("gate");
+  if (!gate || gate.dataset.ready) return;
+  gate.dataset.ready = "1";
+  const hint = document.getElementById("gate-open");
+  const replay = document.getElementById("gate-replay");
+  const caption = document.getElementById("gate-caption");
+  const petals = document.getElementById("gate-petals");
+  const imgBg = gate.querySelector(".gate-courtyard"), imgG = gate.querySelector(".puppet--groom img"), imgB = gate.querySelector(".puppet--bride img");
+  // each scene sets where its puppets stand so their feet are on the floor
+  const COUPLES = [
+    { key: "rajasthani", label: "A Rajasthani wedding", bg: "assets/courtyard.webp", groom: "assets/puppet-groom.webp", bride: "assets/puppet-bride.webp", pos: {} },
+    { key: "punjabi", label: "A Punjabi wedding", pos: { "--p-top": "3%" } },
+    { key: "marathi", label: "A Marathi wedding", pos: { "--p-top": "3%" } },
+    { key: "south", label: "A South Indian wedding", pos: { "--p-top": "3%" } },
+    { key: "gujarati", label: "A Gujarati wedding", pos: { "--p-top": "3%" } },
+    { key: "christian", label: "A Christian wedding", pos: { "--p-top": "19%", "--p-w": "39%", "--p-gl": "15%", "--p-br": "14%", "--p-bt": "25%" } }
+  ].map(c => Object.assign({ bg: `assets/couples/${c.key}-bg.webp`, groom: `assets/couples/${c.key}-groom.webp`, bride: `assets/couples/${c.key}-bride.webp` }, c));
+  const VARS = ["--p-top", "--p-w", "--p-gl", "--p-br", "--p-gt", "--p-bt"];
+  const store = { get() { try { return parseInt(localStorage.getItem("si-couple"), 10) || 0; } catch (e) { return 0; } }, set(v) { try { localStorage.setItem("si-couple", v); } catch (e) {} } };
+
+  // load + decode all three pictures of a couple before it is ever shown (no half-loaded or mixed couples)
+  const cache = {};
+  const fetchImg = src => new Promise(res => { const i = new Image(); i.decoding = "async"; i.onload = () => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}).then(() => res(true)); i.onerror = () => res(false); i.src = src; });
+  const load = i => cache[i] || (cache[i] = Promise.all([COUPLES[i].bg, COUPLES[i].groom, COUPLES[i].bride].map(fetchImg)).then(r => r.every(Boolean) || (delete cache[i], false)));
+  const decodeEl = el => (el.decode ? el.decode() : Promise.resolve()).catch(() => {});
+  let shown = -1;
+  const apply = i => {
+    const c = COUPLES[i];
+    VARS.forEach(k => gate.style.removeProperty(k));
+    Object.entries(c.pos).forEach(([k, v]) => gate.style.setProperty(k, v));
+    imgBg.src = c.bg; imgG.src = c.groom; imgB.src = c.bride;
+    shown = i;
+    return Promise.all([imgBg, imgG, imgB].map(decodeEl));
+  };
+  // get couple i fully ready on screen; falls back to the Rajasthani pair if a set fails to load
+  const prepare = async i => {
+    if (shown === i) return i;
+    if (!(await load(i))) i = 0;
+    if (shown !== i) await apply(i);
+    return i;
+  };
+
+  let cur = store.get() % COUPLES.length, timer, busy = false, swapT;
+  let ready = prepare(cur).then(i => (cur = i));
+  const warm = () => load((cur + 1) % COUPLES.length);   // fetch the next couple in the background
+  if (document.readyState === "complete") setTimeout(warm, 600); else addEventListener("load", () => setTimeout(warm, 600), { once: true });
+
+  const open = async () => {
+    if (busy || gate.classList.contains("is-open")) return;
+    busy = true;
+    const slow = setTimeout(() => hint.classList.add("is-loading"), 150);
+    await ready;
+    clearTimeout(slow); hint.classList.remove("is-loading");
+    busy = false;
+    gate.classList.add("is-open");
+    caption.innerHTML = `<span class="gc-who">${COUPLES[cur].label}</span>That's how your guests will feel.`;
+    replay.hidden = false;
+    store.set((cur + 1) % COUPLES.length);
+    warm();
+    if (!reduceMotion()) {
+      petals.innerHTML = Array.from({ length: 26 }, () => {
+        const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 220;
+        return `<span style="--tx:${(Math.cos(ang) * dist).toFixed(0)}px;--ty:${(Math.sin(ang) * dist + 160).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;--s:${(0.6 + Math.random() * 0.8).toFixed(2)};--d:${(2.4 + Math.random() * 2).toFixed(1)}s;--delay:${(0.4 + Math.random() * 0.6).toFixed(2)}s"></span>`;
+      }).join("");
+      timer = setTimeout(() => gate.classList.add("is-dancing"), 2300);
+    } else {
+      gate.classList.add("is-dancing");
+    }
+  };
+  const close = () => {
+    clearTimeout(timer);
+    gate.classList.remove("is-open", "is-dancing");
+    petals.innerHTML = "";
+    caption.textContent = "Your guests open a door, not a PDF.";
+    replay.hidden = true;
+    hint.focus({ preventScroll: true });
+    // the next couple goes in only after the doors have fully shut, so nobody sees the change
+    const next = (cur + 1) % COUPLES.length;
+    // opening again early simply waits until the doors have shut and the next couple is ready
+    const doorsShut = new Promise(r => { swapT = setTimeout(r, reduceMotion() ? 0 : 1800); });
+    ready = Promise.all([load(next), doorsShut]).then(() => prepare(next)).then(i => (cur = i));
+  };
+  gate.addEventListener("click", open);
+  hint.addEventListener("click", e => { e.stopPropagation(); open(); });
+  replay.addEventListener("click", close);
+  let x0 = null, y0 = null;
+  gate.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  gate.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 30 || dy < -30) open();
+    x0 = y0 = null;
+  });
+}
+
 /* ---------- Home ---------- */
 function initHome() {
-  // Hero gate: tap / swipe opens the doors, the kathputli couple drops in and dances
   const gate = document.getElementById("gate");
-  if (gate) {
-    const hint = document.getElementById("gate-open");
-    const replay = document.getElementById("gate-replay");
-    const caption = document.getElementById("gate-caption");
-    const petals = document.getElementById("gate-petals");
-    let timer;
-    // a different couple every time the doors open; each scene sets where its puppets stand
-    const COUPLES = [
-      { key: "rajasthani", label: "A Rajasthani wedding", bg: "assets/courtyard.webp", groom: "assets/puppet-groom.webp", bride: "assets/puppet-bride.webp", pos: {} },
-      { key: "punjabi", label: "A Punjabi wedding", pos: { "--p-top": "3%" } },
-      { key: "marathi", label: "A Marathi wedding", pos: { "--p-top": "3%" } },
-      { key: "south", label: "A South Indian wedding", pos: { "--p-top": "3%" } },
-      { key: "gujarati", label: "A Gujarati wedding", pos: { "--p-top": "3%" } },
-      { key: "christian", label: "A Christian wedding", pos: { "--p-top": "19%", "--p-w": "39%", "--p-gl": "15%", "--p-br": "14%", "--p-bt": "25%" } }
-    ].map(c => Object.assign({ bg: `assets/couples/${c.key}-bg.webp`, groom: `assets/couples/${c.key}-groom.webp`, bride: `assets/couples/${c.key}-bride.webp` }, c));
-    const imgBg = gate.querySelector(".gate-courtyard"), imgG = gate.querySelector(".puppet--groom img"), imgB = gate.querySelector(".puppet--bride img");
-    const store = { get() { try { return parseInt(localStorage.getItem("si-couple"), 10) || 0; } catch (e) { return 0; } }, set(v) { try { localStorage.setItem("si-couple", v); } catch (e) {} } };
-    let cur = store.get() % COUPLES.length, pending = null, swapT;
-    const preload = c => [c.bg, c.groom, c.bride].forEach(s => { const i = new Image(); i.src = s; });
-    const show = i => {
-      const c = COUPLES[i];
-      Object.keys({ "--p-top": 0, "--p-w": 0, "--p-gl": 0, "--p-br": 0, "--p-gt": 0, "--p-bt": 0 }).forEach(k => gate.style.removeProperty(k));
-      Object.entries(c.pos).forEach(([k, v]) => gate.style.setProperty(k, v));
-      if (imgBg && !imgBg.src.endsWith(c.bg)) imgBg.src = c.bg;
-      if (imgG && !imgG.src.endsWith(c.groom)) imgG.src = c.groom;
-      if (imgB && !imgB.src.endsWith(c.bride)) imgB.src = c.bride;
-      cur = i;
-    };
-    if (cur) show(cur);
-    const open = () => {
-      if (gate.classList.contains("is-open")) return;
-      clearTimeout(swapT); if (pending !== null) { show(pending); pending = null; }
-      gate.classList.add("is-open");
-      const next = (cur + 1) % COUPLES.length;
-      store.set(next); preload(COUPLES[next]);
-      caption.innerHTML = `<span class="gc-who">${COUPLES[cur].label}</span>That's how your guests will feel.`;
-      replay.hidden = false;
-      if (!reduceMotion()) {
-        petals.innerHTML = Array.from({ length: 26 }, () => {
-          const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 220;
-          return `<span style="--tx:${(Math.cos(ang) * dist).toFixed(0)}px;--ty:${(Math.sin(ang) * dist + 160).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;--s:${(0.6 + Math.random() * 0.8).toFixed(2)};--d:${(2.4 + Math.random() * 2).toFixed(1)}s;--delay:${(0.4 + Math.random() * 0.6).toFixed(2)}s"></span>`;
-        }).join("");
-        timer = setTimeout(() => gate.classList.add("is-dancing"), 2300);
-      } else {
-        gate.classList.add("is-dancing");
-      }
-    };
-    const close = () => {
-      clearTimeout(timer);
-      gate.classList.remove("is-open", "is-dancing");
-      petals.innerHTML = "";
-      // swap to the next couple once the doors have shut, so nobody sees the change
-      pending = (cur + 1) % COUPLES.length;
-      swapT = setTimeout(() => { if (!gate.classList.contains("is-open") && pending !== null) { show(pending); pending = null; } }, reduceMotion() ? 0 : 1800);
-      caption.textContent = "Your guests open a door, not a PDF.";
-      replay.hidden = true;
-      hint.focus({ preventScroll: true });
-    };
-    gate.addEventListener("click", open);
-    hint.addEventListener("click", e => { e.stopPropagation(); open(); });
-    replay.addEventListener("click", close);
-    let x0 = null, y0 = null;
-    gate.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-    gate.addEventListener("touchend", e => {
-      if (x0 === null) return;
-      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-      if (Math.abs(dx) > 30 || dy < -30) open();
-      x0 = y0 = null;
-    });
-  }
   if (!gate && !document.getElementById("hero-fan")) return;
   const fan = document.getElementById("hero-fan");
   if (fan) {
@@ -397,6 +423,7 @@ function renderWaFloat() {
   document.body.appendChild(a);
 }
 
+document.addEventListener("DOMContentLoaded", initGate);
 document.addEventListener("DOMContentLoaded", () => (window.SIContent ? SIContent.ready : Promise.resolve()).then(() => {
   renderHeader();
   renderTabbar();

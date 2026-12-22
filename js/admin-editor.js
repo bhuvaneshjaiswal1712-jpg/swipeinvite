@@ -163,7 +163,7 @@
     $("ed-save").disabled = true; $("ed-save").textContent = "Saving…";
     try {
       await rpc("admin_set_content", { p_key: "site", p_value: v });
-      try { localStorage.setItem("si-site-v1", JSON.stringify(v)); } catch (e) {}
+      try { localStorage.setItem("si-site-v2", JSON.stringify({ v })); } catch (e) {}
       dirty = false; toast("Saved. The site shows it now.");
       $("ed-status").textContent = `Saved just now. Open the site in a new tab to check.`;
       loadHistory();

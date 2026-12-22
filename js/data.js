@@ -275,17 +275,19 @@ function applySite(c) {
   TEMPLATES.length = 0; list.forEach(t => TEMPLATES.push(t));
 }
 window.SIContent = (function () {
-  const KEY = "si-site-v1";
-  let cached = null;
-  try { cached = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  const KEY = "si-site-v2";   // stored as {v: settings} so "nothing saved yet" still counts as known
+  let cached = null, known = false;
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && "v" in s) { cached = s.v; known = true; } } catch (e) {}
   const ready = new Promise(resolve => {
     let done = false;
     const finish = c => { if (done) return; done = true; try { applySite(c); } catch (e) { console.warn("site settings", e); } resolve(SITE); };
-    setTimeout(() => finish(cached), 1500);
+    // don't hold the page up: with saved settings show at once and refresh them quietly for next time;
+    // on a first visit wait at most 700 ms. (Price and pause are also checked on the server at payment.)
+    if (known) finish(cached); else setTimeout(() => finish(cached), 700);
     try {
       fetch(`${SUPABASE_URL}/rest/v1/site_content?key=eq.site&select=value`, { headers: { apikey: SUPABASE_ANON_KEY }, cache: "no-store" })
         .then(r => r.ok ? r.json() : Promise.reject(r.status))
-        .then(rows => { const c = rows && rows[0] ? rows[0].value : null; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} finish(c); })
+        .then(rows => { const c = rows && rows[0] ? rows[0].value : null; try { localStorage.setItem(KEY, JSON.stringify({ v: c })); } catch (e) {} finish(c); })
         .catch(() => finish(cached));
     } catch (e) { finish(cached); }
   });
