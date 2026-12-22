@@ -71,7 +71,7 @@ One price for every design: **₹2,799** (`PRICE` in js/data.js and `PRICE_PAISE
 Already done:
 - Database: `features-setup.sql` (views and RSVPs) and part 1 of `razorpay-setup.sql` have been run.
 - Server functions `razorpay-order` and `razorpay-verify` (in `supabase/functions/`) are deployed on Supabase with "Verify JWT" off.
-- The checkout code is in js/details.js and stays in demo mode until `PAYMENTS_LIVE` is turned on.
+- Payments are live (`PAYMENTS_LIVE = true` in js/data.js). The checkout code is in js/details.js.
 
 To go live:
 1. Razorpay dashboard → Account & Settings → API Keys → generate **Live** keys (Test keys first, if you want to try it).
