@@ -1502,3 +1502,7 @@ a.si-banner:hover { text-decoration: underline; }
   .compare thead th { letter-spacing: .02em; }
   .compare td:last-child, .compare th:last-child { padding-right: 10px; }
 }
+
+/* gate: brief pulse while the next couple finishes loading */
+.gate-hint.is-loading { animation: gateWait 1s ease-in-out infinite; }
+@keyframes gateWait { 50% { opacity: .55; } }
