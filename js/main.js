@@ -503,7 +503,7 @@ function applySiteExtras() {
     }, 260);
   };
   const add = box => {
-    if (box.querySelector(".pv-side") || (box.parentElement && box.parentElement.querySelector(".live-info .pv-side"))) return;
+    if (box.querySelector(".pv-side") || (box.nextElementSibling && box.nextElementSibling.classList.contains("pv-side")) || (box.parentElement && box.parentElement.querySelector(".live-info .pv-side"))) return;
     const frame = box.querySelector("iframe"); if (!frame) return;
     const nav = document.createElement("div");
     nav.className = "pv-side";
@@ -512,6 +512,8 @@ function applySiteExtras() {
     // details page: the phone frame clips its edges, so the buttons go in the column beside it
     const side = box.classList.contains("live-phone") && box.parentElement && box.parentElement.querySelector(".live-info");
     if (side) { nav.classList.add("pv-side--inline"); nav.insertAdjacentHTML("afterbegin", '<span>Scroll preview</span>'); side.appendChild(nav); }
+    // phones: no room beside the frame, so the buttons sit in a row under it (beside it they pushed the page sideways)
+    else if (box.getBoundingClientRect().right + 56 > document.documentElement.clientWidth) { nav.classList.add("pv-side--inline", "pv-side--below"); nav.insertAdjacentHTML("afterbegin", '<span>Scroll preview</span>'); box.insertAdjacentElement("afterend", nav); }
     else box.appendChild(nav);
   };
   const scan = () => document.querySelectorAll(".live-phone, .phone--xl").forEach(add);

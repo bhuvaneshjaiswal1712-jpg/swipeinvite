@@ -39,8 +39,8 @@
       .si-wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden}
       .si-wm::before{content:"";position:absolute;inset:-50%;background:url("${logo}") repeat;background-size:96px auto;opacity:.11;transform:rotate(-22deg)}
       .si-wm-mark{position:absolute;left:50%;top:50%;width:min(54vw,260px);aspect-ratio:1;transform:translate(-50%,-50%);background:url("${logo}") center/contain no-repeat;opacity:.16}
-      .si-wm-tag{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:rgba(61,11,16,.78);color:#F7E7C6;font:600 11px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
-      .si-wm-tag i{width:20px;height:20px;background:url("${logo}") center/contain no-repeat}
+      .si-wm-tag{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 11px 4px 6px;border-radius:999px;background:rgba(61,11,16,.62);color:#F7E7C6;font:600 9.5px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+      .si-wm-tag i{width:16px;height:16px;background:url("${logo}") center/contain no-repeat}
       @media print{.si-wm{display:block}}`;
     document.head.appendChild(st);
     const addWm = () => {
