@@ -431,13 +431,63 @@ function renderWaFloat() {
 }
 
 /* ---------- Paid, but the link wasn't made yet: a way back from any page ---------- */
-function renderPaidNotice() {
-  let p = null; try { p = JSON.parse(localStorage.getItem("si-paid-pending") || "null"); } catch (e) {}
-  if (!p || !p.template || document.getElementById("pay-rzp") || !document.getElementById("site-header")) return;
+async function renderPaidNotice() {
+  if (document.getElementById("pay-rzp") || document.body.classList.contains("pg-details") || !document.getElementById("site-header")) return;
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  let p = get("si-paid-pending");
+  if (!p) {
+    // checkout was opened but never reported back: ask the server if the money went through
+    const o = get("si-open-order");
+    if (!o || !o.claim || Date.now() - o.at > 7 * 864e5) return;
+    try {
+      const r = await fetch(SUPABASE_URL + "/functions/v1/razorpay-verify", { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ order_id: o.order_id, claim: o.claim }) });
+      if (r.status === 404 || r.status === 400) localStorage.removeItem("si-open-order");
+      if (r.ok && (await r.json()).paid) p = o;
+    } catch (e) {}
+  }
+  if (!p || !p.template) return;
   const n = document.createElement("a");
   n.className = "paid-notice"; n.href = `details.html?t=${encodeURIComponent(p.template)}&step=99`;
   n.innerHTML = "<b>Your payment went through.</b> Tap here to get your invite link.";
   document.getElementById("site-header").after(n);
+}
+
+/* ---------- Visitor counts for the team dashboard ----------
+   Adds 1 to a daily total, at most once per device per day for each thing.
+   No name, address, device or cookie is sent. The team's own visits aren't counted. */
+window.siStat = function (kind, slug = "") {
+  try {
+    if (window.self !== window.top || localStorage.getItem("si-team") === "1" || typeof SUPABASE_URL === "undefined" || !SUPABASE_URL) return;
+    if (/^(localhost|127\.)/.test(location.hostname) && !localStorage.getItem("si-stat-test")) return;
+    const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    let seen = JSON.parse(localStorage.getItem("si-stat") || "{}");
+    if (seen.day !== day) seen = { day };
+    [...new Set(["", slug])].forEach(s => {
+      const key = kind + ":" + s;
+      if (seen[key]) return;
+      seen[key] = 1;
+      fetch(SUPABASE_URL + "/rest/v1/rpc/log_site", { method: "POST", keepalive: true, headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_kind: kind, p_template: s }) }).catch(() => {});
+    });
+    localStorage.setItem("si-stat", JSON.stringify(seen));
+  } catch (e) {}
+};
+
+/* ---------- Reviews from paying customers (approved by the team); hidden while there are none ---------- */
+async function initReviews() {
+  const sec = document.getElementById("reviews");
+  if (!sec || typeof SUPABASE_URL === "undefined" || !SUPABASE_URL) return;
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/get_reviews", { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: "{}" });
+    const list = r.ok ? await r.json() : [];
+    if (!list.length) return;
+    sec.querySelector(".reviews").innerHTML = list.map(x => {
+      const t = TEMPLATES.find(k => k.slug === x.template);
+      return `<figure class="review"><div class="rv-stars" role="img" aria-label="${+x.stars} out of 5 stars">${"★".repeat(+x.stars)}<i>${"★".repeat(5 - x.stars)}</i></div>
+        <blockquote>${esc(x.body)}</blockquote>
+        <figcaption><b>${esc(x.name)}</b>${[x.city, t && t.name + " design"].filter(Boolean).map(esc).join(" · ")}</figcaption></figure>`;
+    }).join("");
+    sec.hidden = false;
+  } catch (e) {}
 }
 
 document.addEventListener("DOMContentLoaded", initGate);
@@ -452,6 +502,11 @@ document.addEventListener("DOMContentLoaded", () => (window.SIContent ? SIConten
   initTemplates();
   initDetail();
   initReveal();
+  initReviews();
+  const slug = new URLSearchParams(location.search).get("t") || "";
+  const count = () => { siStat("visit"); if (document.body.classList.contains("pg-template") && TEMPLATES.some(t => t.slug === slug)) siStat("design", slug); };
+  // signed-in team members are recognised first, so they aren't counted
+  if (window.SIAuth && SIAuth.enabled) SIAuth.ready.then(u => u ? SIAuth.isAdmin() : false).then(count, count); else count();
 }));
 
 /* ---- Things the team sets in the Site editor ---- */

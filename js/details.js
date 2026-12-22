@@ -267,6 +267,8 @@
           <div class="team-free" id="team-free" hidden>
             <button class="btn btn--outline" type="button" id="pay-team">Create free (team)</button>
             <p class="note">Only you see this, because you're signed in with a SwipeInvite admin account. Customers see the normal ${PRICE} payment.</p>
+            <button class="btn btn--outline" type="button" id="pay-test">Make a ₹1 test payment</button>
+            <p class="note">A real ₹1 payment through Razorpay, to check that everything works. It isn't counted as revenue, and you can refund it in Razorpay.</p>
           </div>
         </div>
         <div class="pay-panel" data-panel="upi" hidden>
@@ -460,6 +462,7 @@
     $("bar").style.width = (step / TOTAL * 100) + "%";
     $("progress").setAttribute("aria-valuenow", step);
     $("progress").setAttribute("aria-valuemax", TOTAL);
+    if (step === TOTAL) window.siStat && siStat("paystep", t.slug);
     $("step-count").textContent = step === 1 ? "Quick start · the essentials" : step < TOTAL ? `Page ${step - 1} of ${pages.length} · ${layers[step - 1].title}` : "Last step · Check & pay";
     layerList.querySelectorAll("button").forEach(b => {
       const g = +b.dataset.go;
@@ -564,25 +567,48 @@
       catch (e) { last = e; if (e.status && e.status < 500) break; }
     }
     if (!r) return askSettle((last && last.status ? last.message : "Your payment went through, but the connection dropped before your link was ready.") + " You won't be charged again: press the button to try once more. Payment reference: " + p.payment_id);
+    finishPaid(r, p);
+  }
+  function finishPaid(r, p) {
+    const btn = $("pay-rzp");
     SIPaid.clear();
     const prevSaved = JSON.parse(localStorage.getItem(ORDER) || "null");
-    const order = { id: p.payment_id, amount: p.amount, demo: false, at: new Date().toISOString(), method: "Razorpay",
+    const order = { id: p.payment_id, amount: p.amount, demo: false, ...(r.test ? { test: true } : {}), at: new Date().toISOString(), method: "Razorpay",
       editKey: r.edit_key || (prevSaved && prevSaved.id === r.id && prevSaved.order && prevSaved.order.editKey) || "" };
     const saved = { order, link: `${location.origin}/i/${r.id}`, short: true, id: r.id, template: t.slug, names: p.names };
     try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
-    btn.disabled = false; btn.innerHTML = payLabel;
-    showDone(saved, "Payment successful. A receipt is on its way from Razorpay.");
+    btn.disabled = false; btn.innerHTML = payLabel; $("pay-err").hidden = true;
+    showDone(saved, r.test ? "Test payment worked. You can refund the ₹1 in Razorpay." : "Payment successful. A receipt is on its way from Razorpay.");
+  }
+  // Checkout was opened earlier but the page never heard back: ask the server whether it was paid
+  async function checkOpen() {
+    const o = SIPaid.open();
+    if (!o || !o.claim || o.template !== t.slug || pendingPaid()) return false;
+    try {
+      const r = await SIStore.claimOrder(o.order_id, o.claim);
+      if (!r.paid) return false;
+      finishPaid(r, { payment_id: r.payment_id, amount: r.amount, names: o.names });
+      return true;
+    } catch (e) { if (e.status === 404 || e.status === 400) SIPaid.clearOpen(); return false; }
+  }
+  if (PAYMENTS_LIVE && SIPaid.open()) {
+    checkOpen();
+    // coming back from the UPI app
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && SIPaid.open() && !$("pay-rzp").dataset.busy) checkOpen(); });
   }
   if (pendingPaid()) askSettle("You've already paid for this invite. Press the button to get your link.");
 
-  async function livePay() {
-    const btn = $("pay-rzp"), err = $("pay-err"), label = btn.innerHTML;
-    const fail = m => { err.textContent = m; err.hidden = false; btn.disabled = false; btn.innerHTML = label; };
-    if (SITE.paused) { err.textContent = SITE.paused_msg || "New orders are paused for a short while. Please check back soon or message us on WhatsApp."; err.hidden = false; return; }
-    err.hidden = true; btn.disabled = true; btn.textContent = "Opening secure checkout…";
+  async function livePay(test) {
+    const btn = $("pay-rzp"), err = $("pay-err"), label = payLabel;
+    const fail = m => { delete btn.dataset.busy; err.textContent = m; err.hidden = false; btn.disabled = false; btn.innerHTML = label; };
+    if (SITE.paused && !test) { err.textContent = SITE.paused_msg || "New orders are paused for a short while. Please check back soon or message us on WhatsApp."; err.hidden = false; return; }
+    err.hidden = true; btn.disabled = true; btn.dataset.busy = "1"; btn.textContent = "Opening secure checkout…";
     try {
+      if (await checkOpen()) { delete btn.dataset.busy; return; }     // an earlier payment had gone through: never charge twice
       await loadRzp();
-      const o = await SIStore.createOrder(t.slug);
+      const o = await SIStore.createOrder(t.slug, diff(), coupleNames(), test === true);
+      if (o.claim) SIPaid.setOpen({ order_id: o.order_id, claim: o.claim, template: t.slug, names: coupleNames() });
+      if (!test) window.siStat && siStat("checkout", t.slug);
       const user = window.SIAuth && SIAuth.user;
       const rzp = new Razorpay({
         key: o.key_id, amount: o.amount, currency: o.currency, order_id: o.order_id,
@@ -591,11 +617,19 @@
         prefill: { name: user ? SIAuth.name() : "", email: user ? (user.email || "") : "" },
         notes: { names: coupleNames() },
         theme: { color: "#5A1419" },
-        modal: { ondismiss: () => { btn.disabled = false; btn.innerHTML = label; } },
+        // closed without a result: the money may still have gone through in the UPI app, so check
+        modal: { ondismiss: async () => {
+          if (pendingPaid()) return;
+          btn.textContent = "Checking your payment…";
+          const done = await checkOpen();
+          delete btn.dataset.busy;
+          if (!done && !pendingPaid()) { btn.disabled = false; btn.innerHTML = label; }
+        } },
         handler: resp => {
           const paid = { order_id: resp.razorpay_order_id, payment_id: resp.razorpay_payment_id, signature: resp.razorpay_signature,
-            template: t.slug, data: diff(), names: coupleNames(), amount: priceNum };
+            template: t.slug, data: diff(), names: coupleNames(), amount: o.amount / 100 };
           // remember it first: if the connection drops now, the couple gets their link later without paying again
+          delete btn.dataset.busy;
           SIPaid.set(paid);
           settle(paid);
         }
@@ -621,6 +655,7 @@
     finally { b.disabled = false; b.textContent = label; }
   });
 
+  $("pay-test").addEventListener("click", () => { const done = pendingPaid(); return done ? settle(done) : livePay(true); });
   $("pay-rzp").addEventListener("click", () => {
     const done = pendingPaid();
     if (done) return settle(done);
@@ -720,6 +755,8 @@
   });
   // already paid on this device? show the link instead of payment
   try { const saved = JSON.parse(localStorage.getItem(ORDER) || "null"); if (saved) { $("pay").hidden = true; $("done").hidden = false; $("final-link").value = saved.link; $("open-final").href = saved.link; $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`You're invited! 💌 Open our wedding invitation: ${saved.link}`); $("order-id").textContent = saved.order.id; } } catch (e) {}
+
+  document.addEventListener("input", () => window.siStat && siStat("start", t.slug), { once: true });
 
   // ---- phone-size preview (opens over the page) ----
   const pv = $("pv-sheet");

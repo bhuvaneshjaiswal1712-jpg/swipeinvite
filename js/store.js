@@ -73,7 +73,14 @@ window.SIStore = (function () {
   // Razorpay (real payments): the order is made and checked on the server, never in the browser
   const fn = (name, body) => fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: "POST", headers: head(), body: JSON.stringify(body) })
     .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "Payment problem (" + r.status + ")"), { status: r.status }); return j; });
-  const createOrder = template => fn("razorpay-order", { template });
+  const createOrder = (template, data, names, test) => fn("razorpay-order", { template, data, names, ...(test ? { test: true } : {}) });
+  // "was this order paid?" (order id + the claim code this phone was given when checkout opened)
+  const claimOrder = (order_id, claim) => fn("razorpay-verify", { order_id, claim });
+  async function submitReview(p) {
+    const r = await api("rpc/submit_review", { method: "POST", body: JSON.stringify(p) });
+    if (!r.ok) throw new Error("Couldn't send your review. Please try again.");
+    return r.json();
+  }
   const verifyPayment = body => fn("razorpay-verify", body);
 
   // Guests: read one invite by its link id
@@ -164,7 +171,7 @@ window.SIStore = (function () {
     return `${SUPABASE_URL}/storage/v1/object/public/photos/${path}`;
   }
 
-  return { online, publish, load, teamCreate, createOrder, verifyPayment, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
+  return { online, publish, load, teamCreate, createOrder, verifyPayment, claimOrder, submitReview, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
 })();
 
 /* A Razorpay payment that succeeded but whose link hasn't been made yet (connection dropped, phone locked…) */
@@ -172,5 +179,9 @@ const SIPaid = {
   KEY: "si-paid-pending",
   get() { try { return JSON.parse(localStorage.getItem(this.KEY) || "null"); } catch (e) { return null; } },
   set(p) { try { localStorage.setItem(this.KEY, JSON.stringify(p)); } catch (e) {} },
-  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} }
+  clear() { try { localStorage.removeItem(this.KEY); localStorage.removeItem("si-open-order"); } catch (e) {} },
+  // checkout was opened but we never heard back (the phone closed the page, or the UPI app took over)
+  open() { try { const o = JSON.parse(localStorage.getItem("si-open-order") || "null"); return o && Date.now() - o.at < 7 * 864e5 ? o : null; } catch (e) { return null; } },
+  setOpen(o) { try { localStorage.setItem("si-open-order", JSON.stringify({ ...o, at: Date.now() })); } catch (e) {} },
+  clearOpen() { try { localStorage.removeItem("si-open-order"); } catch (e) {} }
 };

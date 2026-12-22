@@ -60,11 +60,11 @@ window.SIAuth = (function () {
       await ready;
       if (!user || !token) return false;
       const key = "si-admin-" + user.id;
-      try { const c = sessionStorage.getItem(key); if (c !== null) return c === "1"; } catch (e) {}
+      try { const c = sessionStorage.getItem(key); if (c === "1") localStorage.setItem("si-team", "1"); if (c !== null) return c === "1"; } catch (e) {}
       try {
         const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_admin`, { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: "{}" });
         const ok = r.ok && (await r.json()) === true;
-        try { sessionStorage.setItem(key, ok ? "1" : "0"); } catch (e) {}
+        try { sessionStorage.setItem(key, ok ? "1" : "0"); if (ok) localStorage.setItem("si-team", "1"); } catch (e) {}
         return ok;
       } catch (e) { return false; }
     },

@@ -33,7 +33,7 @@
     return txt ? JSON.parse(txt) : null;
   }
 
-  let db = { payments: [], invites: [], drafts: [], customers: [] }, stat = {}, tab = "payments";
+  let db = { payments: [], invites: [], drafts: [], customers: [], reviews: [] }, stat = {}, tab = "payments";
 
   const ic = {
     open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
@@ -51,7 +51,7 @@
     return `<article class="adm-row">
       ${inv ? thumb(inv.template) : `<span class="adm-thumb adm-thumb--rupee">${ic.rupee}</span>`}
       <div class="adm-info">
-        <div class="adm-line1"><b>${inr(r.amount)}</b><span class="adm-pill adm-pill--live">Paid</span>${r.method ? `<span class="adm-pill">${esc(String(r.method).toUpperCase())}</span>` : ""}</div>
+        <div class="adm-line1"><b>${inr(r.amount)}</b><span class="adm-pill adm-pill--live">Paid</span>${r.is_test ? '<span class="adm-pill">Test</span>' : ""}${r.method ? `<span class="adm-pill">${esc(String(r.method).toUpperCase())}</span>` : ""}</div>
         <p class="adm-sub">${esc(inv ? (names(inv.data) || "Unnamed invite") + " · " + tplName(inv.template) : (r.invite_id ? "Invite deleted" : "No invite link"))}</p>
         <p class="adm-sub">${r.email ? esc(r.email) : ""}${r.email && r.contact ? " · " : ""}${r.contact ? esc(r.contact) : ""}</p>
         <p class="adm-sub"><span class="adm-link">${esc(r.payment_id)}</span> · ${when(r.created_at)} ${new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</p>
@@ -59,7 +59,7 @@
       <div class="adm-acts">
         <a class="adm-act" href="https://dashboard.razorpay.com/app/payments/${encodeURIComponent(r.payment_id)}" target="_blank" rel="noopener" title="Open in Razorpay (refunds)">${ic.rupee}<span>Razorpay</span></a>
         ${link ? `<a class="adm-act" href="${esc(link)}" target="_blank" rel="noopener" title="Open invite">${ic.open}<span>Invite</span></a>` : ""}
-        ${r.contact ? `<a class="adm-act" href="https://wa.me/${esc(String(r.contact).replace(/\D/g, ""))}" target="_blank" rel="noopener" title="WhatsApp customer">${ic.mail}<span>WhatsApp</span></a>` : ""}
+        ${r.contact ? `<a class="adm-act" href="https://wa.me/${esc(String(r.contact).replace(/\D/g, ""))}${link ? "?text=" + encodeURIComponent("Hi! This is SwipeInvite. Your wedding invite is ready: " + link) : ""}" target="_blank" rel="noopener" title="WhatsApp customer">${ic.mail}<span>WhatsApp</span></a>` : ""}
       </div>
     </article>`;
   }
@@ -68,7 +68,7 @@
     return `<article class="adm-row">
       ${thumb(r.template)}
       <div class="adm-info">
-        <div class="adm-line1"><b>${esc(names(r.data) || "Unnamed invite")}</b><span class="adm-pill adm-pill--live">Live</span>${p.demo ? '<span class="adm-pill">Demo pay</span>' : ""}${p.team ? '<span class="adm-pill">Team (free)</span>' : ""}</div>
+        <div class="adm-line1"><b>${esc(names(r.data) || "Unnamed invite")}</b><span class="adm-pill adm-pill--live">Live</span>${p.demo ? '<span class="adm-pill">Demo pay</span>' : ""}${p.team ? '<span class="adm-pill">Team (free)</span>' : ""}${p.test ? '<span class="adm-pill">₹1 test</span>' : ""}</div>
         <p class="adm-sub">${esc(tplName(r.template))} · <span class="adm-link">/i/${esc(r.id)}</span></p>
         <p class="adm-sub">${who(r)}</p>
         <p class="adm-sub">${p.amount ? inr(p.amount) + " · " : ""}${esc(p.method || "")}${p.payment_id || p.id ? " · " + esc(p.payment_id || p.id) : ""} · ${when(r.created_at)}${r.updated_at && r.updated_at !== r.created_at ? " · edited " + ago(r.updated_at) : ""}</p>
@@ -115,16 +115,45 @@
     </article>`;
   }
 
+  function rowReview(r) {
+    const inv = db.invites.find(i => i.id === r.invite_id), st = { pending: "Waiting", approved: "On the website", hidden: "Hidden" }[r.status] || r.status;
+    return `<article class="adm-row">
+      ${inv ? thumb(inv.template) : `<span class="adm-thumb"></span>`}
+      <div class="adm-info">
+        <div class="adm-line1"><b>${esc(r.name)}</b><span class="adm-pill ${r.status === "approved" ? "adm-pill--live" : ""}">${st}</span></div>
+        <p class="adm-sub"><span class="rv-stars" aria-label="${+r.stars} out of 5">${"★".repeat(+r.stars)}<i>${"★".repeat(5 - r.stars)}</i></span>${r.city ? " · " + esc(r.city) : ""} · ${when(r.created_at)}</p>
+        <p class="adm-review">${esc(r.body)}</p>
+        <p class="adm-sub">Paid invite <span class="adm-link">/i/${esc(r.invite_id || "")}</span></p>
+      </div>
+      <div class="adm-acts">
+        ${r.status !== "approved" ? `<button class="adm-act" type="button" data-review="${+r.id}|approved">${ic.open}<span>Show on site</span></button>` : ""}
+        ${r.status !== "hidden" ? `<button class="adm-act" type="button" data-review="${+r.id}|hidden">${ic.del}<span>Hide</span></button>` : ""}
+      </div>
+    </article>`;
+  }
+
+  // Website visitors: how far people get, from the daily totals
+  let days = 7;
+  async function visitors() {
+    let v; try { v = await rpc("admin_site_stats", { p_days: days }); } catch (e) { return show("visit", false); }
+    const T = v.totals || {}, n = k => +T[k] || 0;
+    const steps = [["Visited the site", n("visit")], ["Opened a design", n("design")], ["Started their details", n("start")], ["Reached the payment page", n("paystep")], ["Opened checkout", n("checkout")], ["Paid", +v.paid || 0]];
+    const max = Math.max(1, ...steps.map(s => s[1]));
+    $("v-funnel").innerHTML = steps.map(([l, x]) => `<li><span>${l}</span><b>${x.toLocaleString("en-IN")}</b><i style="width:${(x / max * 100).toFixed(1)}%"></i></li>`).join("");
+    $("v-top").innerHTML = (v.designs || []).slice(0, 5).map(d => `<li><span>${esc(tplName(d.t))}</span><b>${(+d.n).toLocaleString("en-IN")}</b></li>`).join("") || "<li><span>No designs opened yet</span></li>";
+    show("visit", true);
+  }
+
   function draw() {
     const q = $("q").value.trim().toLowerCase();
     const rows = db[tab].filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
-    const fn = { payments: rowPayment, invites: rowInvite, drafts: rowDraft, customers: rowCustomer }[tab];
+    const fn = { payments: rowPayment, invites: rowInvite, drafts: rowDraft, customers: rowCustomer, reviews: rowReview }[tab];
     $("list").innerHTML = rows.map(fn).join("");
     show("empty", !rows.length);
-    $("empty").textContent = q ? "No matches." : (tab === "payments" ? "No real payments yet. They appear here the moment a customer pays." : "Nothing here yet.");
+    $("empty").textContent = q ? "No matches." : (tab === "payments" ? "No real payments yet. They appear here the moment a customer pays." : tab === "reviews" ? "No reviews yet. Paying customers can write one from My invites." : "Nothing here yet.");
   }
   function stats() {
-    const real = db.payments, now = new Date();
+    const real = db.payments.filter(r => !r.is_test), now = new Date();
     const sum = a => a.reduce((t, r) => t + (Number(r.amount) || 0), 0);
     const month = real.filter(r => { const d = new Date(r.created_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
     const today = real.filter(r => new Date(r.created_at).toDateString() === now.toDateString());
@@ -140,18 +169,22 @@
     $("s-rsvps").textContent = v.reduce((t, x) => t + x.rsvps, 0) + " RSVPs";
     $("s-drafts").textContent = db.drafts.length;
     $("s-cust").textContent = db.customers.length;
-    ["payments", "invites", "drafts", "customers"].forEach(k => $("c-" + k).textContent = db[k].length);
+    ["payments", "invites", "drafts", "customers", "reviews"].forEach(k => $("c-" + k).textContent = db[k].length);
+    const wait = db.reviews.filter(r => r.status === "pending").length;
+    if (wait) $("c-reviews").textContent = `${wait} new`;
   }
 
   async function load() {
     $("refresh").disabled = true;
     try {
-      const [d, pays, st] = await Promise.all([
+      visitors();
+      const [d, pays, st, revs] = await Promise.all([
         rpc("admin_overview"),
         rpc("admin_payments").catch(() => []),
-        rpc("admin_invite_stats").catch(() => [])
+        rpc("admin_invite_stats").catch(() => []),
+        rpc("admin_reviews").catch(() => [])
       ]);
-      db = { payments: pays || [], invites: d.invites || [], drafts: d.drafts || [], customers: d.customers || [] };
+      db = { payments: pays || [], invites: d.invites || [], drafts: d.drafts || [], customers: d.customers || [], reviews: revs || [] };
       stat = {}; (st || []).forEach(x => { stat[x.invite_id] = { views: +x.views || 0, rsvps: +x.rsvps || 0, last_view: x.last_view }; });
       stats(); draw();
     } catch (e) {
@@ -193,6 +226,19 @@
       tab = tb.dataset.tab;
       document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b === tb));
       return draw();
+    }
+    const dy = e.target.closest("[data-days]");
+    if (dy) {
+      days = +dy.dataset.days;
+      document.querySelectorAll("[data-days]").forEach(b => b.setAttribute("aria-pressed", b === dy));
+      return visitors();
+    }
+    const rv = e.target.closest("[data-review]");
+    if (rv) {
+      const [id, status] = rv.dataset.review.split("|");
+      try { await rpc("admin_set_review", { p_id: +id, p_status: status }); toast(status === "approved" ? "Now showing on the home page" : "Hidden from the website"); load(); }
+      catch (er) { toast("Couldn't change it (" + er.message + ")"); }
+      return;
     }
     const ae = e.target.closest("[data-add-edits]");
     if (ae) {
