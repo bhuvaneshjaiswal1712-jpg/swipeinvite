@@ -138,6 +138,7 @@
   }
 
   document.addEventListener("click", e => { if (e.target.closest("[data-signin]")) SIAuth.signIn(location.href); });
+  $("switch").addEventListener("click", () => SIAuth.signIn(location.href, true));
   $("signout").addEventListener("click", async () => { await SIAuth.signOut(); location.reload(); });
   if (SIAuth.enabled) SIAuth.onChange(() => render());
   render();

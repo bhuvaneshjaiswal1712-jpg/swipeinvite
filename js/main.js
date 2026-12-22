@@ -33,6 +33,7 @@ function renderHeader() {
           <div class="nav-user-menu" role="menu">
             <div class="nu-who"><span class="acc-ic is-user" aria-hidden="true"></span><p><b class="nu-name"></b><small class="nu-mail"></small></p></div>
             <a class="nu-dash" href="admin.html" role="menuitem" hidden>Team dashboard</a>
+            <button class="nu-out" type="button" role="menuitem" data-switch>Use another account</button>
             <button class="nu-out" type="button" role="menuitem" data-signout>Sign out</button>
           </div>
         </div>
@@ -60,6 +61,7 @@ function renderHeader() {
   document.addEventListener("click", e => { if (!e.composedPath().includes(box)) setMenu(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
   box.querySelector("[data-signout]").addEventListener("click", async () => { await SIAuth.signOut(); location.reload(); });
+  box.querySelector("[data-switch]").addEventListener("click", () => SIAuth.signIn(location.href, true));
   if (authOn) {
     const paint = () => {
       const u = SIAuth.user;

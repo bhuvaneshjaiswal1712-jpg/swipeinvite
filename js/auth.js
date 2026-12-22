@@ -43,10 +43,11 @@ window.SIAuth = (function () {
     },
     avatar() { return user && user.user_metadata ? user.user_metadata.avatar_url || "" : ""; },
     onChange(fn) { listeners.push(fn); },
-    async signIn(returnTo) {
+    // switchAccount: Google shows its list of accounts; cancelling keeps the current login
+    async signIn(returnTo, switchAccount) {
       await ready;
       if (!client) return;
-      await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnTo || location.href } });
+      await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnTo || location.href, ...(switchAccount ? { queryParams: { prompt: "select_account" } } : {}) } });
     },
     // Team dashboard: email + password (accounts are created in Supabase → Authentication → Users)
     async signInWithPassword(email, password) {

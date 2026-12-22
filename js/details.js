@@ -801,11 +801,12 @@
       const u = SIAuth.user, n = $("signin-nudge"); if (n) n.hidden = !!u;
       const ask = !u && !skipped && !pendingPaid();
       $("save-warn").hidden = !ask; $("pay-choices").hidden = ask;
-      $("save-ok").hidden = !u; if (u) $("save-ok").textContent = `✓ Your invite will be saved to ${u.email || "your account"}`;
+      $("save-ok").hidden = !u; if (u) { $("save-ok").textContent = `✓ Your invite will be saved to ${u.email || "your account"} `; $("save-ok").insertAdjacentHTML("beforeend", '<button type="button" class="save-switch">Use another account</button>'); }
       const o = (() => { try { return JSON.parse(localStorage.getItem(ORDER) || "null"); } catch (e) { return null; } })();
       $("done-save").hidden = !!u || !(o && o.order && o.order.editKey);
     };
     showSaveNudge = nudge;
+    $("save-ok").addEventListener("click", e => { if (e.target.closest(".save-switch")) SIAuth.signIn(`${location.origin}${location.pathname}?t=${t.slug}&step=${TOTAL}`, true); });
     $("sw-skip").addEventListener("click", () => { skipped = true; try { sessionStorage.setItem("si-nologin", "1"); } catch (e) {} nudge(); $("pay-rzp").focus(); });
     SIAuth.onChange(nudge);
     SIAuth.ready.then(async () => {
