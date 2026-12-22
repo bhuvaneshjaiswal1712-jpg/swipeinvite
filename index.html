@@ -17,6 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/gate-left.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/gate-right.webp" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/ornaments.css">
 </head>
@@ -42,10 +44,10 @@
         <div class="gate-wrap">
           <div class="gate" id="gate">
             <div class="gate-scene" aria-hidden="true">
-              <img class="gate-courtyard" src="assets/courtyard.webp" alt="" width="760" height="1013">
+              <img class="gate-courtyard" alt="" width="760" height="1013">
               <div class="puppets">
-                <div class="puppet puppet--groom"><img src="assets/puppet-groom.webp" alt="" width="286" height="560"></div>
-                <div class="puppet puppet--bride"><img src="assets/puppet-bride.webp" alt="" width="305" height="560"></div>
+                <div class="puppet puppet--groom"><img alt="" width="286" height="560"></div>
+                <div class="puppet puppet--bride"><img alt="" width="305" height="560"></div>
               </div>
               <div class="gate-burst"></div>
               <div class="gate-petals" id="gate-petals"></div>
