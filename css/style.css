@@ -252,7 +252,7 @@ em { font-style: italic; }
 .result-count { font-size: 13px; color: var(--muted); margin: 0 0 26px; padding-left: 4px; }
 @media (max-width: 600px) {
   .filters { padding: 16px; margin-left: -8px; margin-right: -8px; }
-  .filter-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
+  .filter-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 28px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
   .filter-row::-webkit-scrollbar { display: none; }
   .filter-row > span { min-width: 64px; flex: none; }
   .chip { flex: none; }
@@ -1124,7 +1124,7 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
   .view-all { margin-top: 22px; }
 
   /* opening: smaller doors so the headline shows on the first screen */
-  .hero--gate { padding: 12px 0 40px; }
+  .hero--gate { padding: 32px 0 40px; } /* room for the 23px gold frame above the doors */
   .hero--gate .gate { width: min(66vw, 280px); min-width: 0; }
   .hero--gate .gate-caption { font-size: 16px; margin-top: 10px; }
   .hero--gate h1 { font-size: clamp(34px, 9.5vw, 44px); }
@@ -1493,3 +1493,10 @@ a.si-banner:hover { text-decoration: underline; }
   body.has-tabbar .wa-float { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 @media print { .wa-float { display: none; } }
+
+/* ---------- Mobile polish pass ---------- */
+.pv-side--below { justify-content: center; margin-top: 2px; }
+@media (max-width: 700px) {
+  .compare thead th { letter-spacing: .02em; }
+  .compare td:last-child, .compare th:last-child { padding-right: 10px; }
+}
