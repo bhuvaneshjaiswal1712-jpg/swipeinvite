@@ -458,7 +458,8 @@ async function renderPaidNotice() {
 window.siStat = function (kind, slug = "") {
   try {
     if (window.self !== window.top || localStorage.getItem("si-team") === "1" || typeof SUPABASE_URL === "undefined" || !SUPABASE_URL) return;
-    if (/^(localhost|127\.)/.test(location.hostname) && !localStorage.getItem("si-stat-test")) return;
+    // only real visits to the real address (not Vercel's preview copies, robots or local testing)
+    if ((navigator.webdriver || !/(^|\.)swipeinvite\.in$/.test(location.hostname)) && !localStorage.getItem("si-stat-test")) return;
     const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     let seen = JSON.parse(localStorage.getItem("si-stat") || "{}");
     if (seen.day !== day) seen = { day };
