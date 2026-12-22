@@ -20,6 +20,15 @@ window.SIStore = (function () {
   const api = (path, opts = {}) => fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...opts, headers: head(opts.headers) });
 
   // A paid invite. With an account, the same link is updated on later edits.
+  // the database refuses a 4th change: turn that into a clear message
+  async function limitCheck(r) {
+    const t = await r.text().catch(() => "");
+    if (/EDIT_LIMIT/.test(t)) {
+      const e = new Error(`You've used your ${typeof FREE_EDITS !== "undefined" ? FREE_EDITS : 3} free changes. To change more, message us on WhatsApp or email hello@swipeinvite.in and we'll help.`);
+      e.code = "EDIT_LIMIT"; throw e;
+    }
+  }
+
   async function publish(template, data, names, payment, existingId) {
     const origin = location.origin;
     if (!online()) {
@@ -30,12 +39,16 @@ window.SIStore = (function () {
         method: "PATCH", headers: { Prefer: "return=representation" },
         body: JSON.stringify({ data, updated_at: new Date().toISOString() })
       });
-      if (r.ok && (await r.json()).length) return { link: `${origin}/i/${existingId}`, short: true, id: existingId, updated: true };
+      if (r.ok) {
+        const rows = await r.json();
+        if (rows.length) return { link: `${origin}/i/${existingId}`, short: true, id: existingId, updated: true, editsLeft: Math.max(0, (rows[0].edits_allowed ?? FREE_EDITS) - (rows[0].edit_count ?? 0)) };
+      } else await limitCheck(r);
       // paid without signing in: the edit key saved on this phone at payment time
       const key = payment && payment.editKey;
       if (key) {
         const k = await api("rpc/update_invite_with_key", { method: "POST", body: JSON.stringify({ p_id: existingId, p_key: key, p_data: data }) });
         if (k.ok && (await k.json()) === true) return { link: `${origin}/i/${existingId}`, short: true, id: existingId, updated: true };
+        if (!k.ok) await limitCheck(k);
       }
       if (typeof PAYMENTS_LIVE !== "undefined" && PAYMENTS_LIVE) throw new Error("We couldn't update this invite from here. Sign in with the Google account you paid with, or email hello@swipeinvite.in.");
     }
@@ -85,7 +98,7 @@ window.SIStore = (function () {
   }
   async function myInvites() {
     if (!signedIn()) return [];
-    const r = await api("invites?select=id,template,data,payment,created_at,updated_at&order=created_at.desc");
+    const r = await api("invites?select=id,template,data,payment,created_at,updated_at,edit_count,edits_allowed&order=created_at.desc");
     return r.ok ? r.json() : [];
   }
 

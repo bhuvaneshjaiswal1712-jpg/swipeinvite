@@ -298,7 +298,7 @@
             <p class="note" role="status"></p>
           </div>
         </details>
-        <p class="note">Order <b id="order-id"></b>. Want to change something? Edit any page, then press <b>Update my link</b> here. There's no extra charge.</p>
+        <p class="note">Order <b id="order-id"></b>. Want to change something? Edit any page, then press <b>Update my link</b> here. You get <b>${FREE_EDITS} free changes</b>: fix everything you need in one go, because each press counts as one. <span id="edits-left"></span></p>
         <button class="btn btn--outline btn--sm" type="button" id="republish">Update my link</button>
       </section>
     </fieldset>`;
@@ -616,20 +616,35 @@
 
   async function paid(info) {
     const order = { id: "SI-" + Date.now().toString(36).toUpperCase().slice(-6), amount: priceNum, demo: DEMO_PAYMENT, at: new Date().toISOString(), ...info };
-    await publish(order);
+    try { await publish(order); } catch (e) { /* message already shown */ }
   }
   async function publish(order) {
     const note = $("link-note");
+    const prev = JSON.parse(localStorage.getItem(ORDER) || "null"), isUpdate = !!(prev && prev.id);
     try {
-      const prev = JSON.parse(localStorage.getItem(ORDER) || "null");
       const res = await SIStore.publish(t.slug, diff(), coupleNames(), order, prev && prev.id);
-      const saved = { order, link: res.link, short: res.short, id: res.id, template: t.slug, names: coupleNames() };
+      const saved = { order, link: res.link, short: res.short, id: res.id, template: t.slug, names: coupleNames(), editsLeft: res.editsLeft ?? (prev && prev.editsLeft) };
       try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
       showDone(saved, res.short ? "" : "Demo link: it holds your details inside it, so it's long. Short links like swipeinvite.in/i/your-names switch on once the site's database is connected.");
     } catch (e) {
-      $("pay").hidden = false; $("done").hidden = true;
+      // a failed update keeps the live link on screen (never send them back to payment)
+      if (isUpdate) { $("pay").hidden = true; $("done").hidden = false; }
+      else { $("pay").hidden = false; $("done").hidden = true; }
       alertBox(e.message);
+      if (e.code === "EDIT_LIMIT") {
+        const n = $("link-note"), a = document.createElement("a");
+        a.href = waLink(`Hi SwipeInvite! I've used my ${FREE_EDITS} free changes on my invite ${prev && prev.id ? "(/i/" + prev.id + ")" : ""} and need one more change.`);
+        a.target = "_blank"; a.rel = "noopener"; a.textContent = " Message us on WhatsApp";
+        n.appendChild(a);
+        try { const s = JSON.parse(localStorage.getItem(ORDER) || "null"); if (s) { s.editsLeft = 0; localStorage.setItem(ORDER, JSON.stringify(s)); } } catch (er) {}
+        showLeft(0);
+      }
+      throw e;
     }
+  }
+  function showLeft(n) {
+    const el = $("edits-left"); if (!el) return;
+    el.textContent = n == null ? "" : n > 0 ? `${n} of ${FREE_EDITS} left.` : "No free changes left.";
   }
   function alertBox(msg) { const n = $("link-note"); n.textContent = msg; }
   function showDone(saved, msg) {
@@ -641,6 +656,7 @@
     const gm = $("done-guest");
     if (gm) { gm.dataset.link = saved.link; window.SIGuestLinks && SIGuestLinks.refresh(); }
     $("link-note").textContent = msg || "";
+    showLeft(saved.editsLeft);
     $("done").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
   }
   $("copy-link").addEventListener("click", async () => {
@@ -650,10 +666,11 @@
   $("republish").addEventListener("click", async () => {
     const saved = JSON.parse(localStorage.getItem(ORDER) || "null"); if (!saved) return;
     $("republish").textContent = "Updating…";
-    await publish(saved.order);
+    try { await publish(saved.order); } catch (e) { $("republish").textContent = "Update my link"; return; }
     $("republish").textContent = "Update my link";
     const now = JSON.parse(localStorage.getItem(ORDER) || "null");
-    $("link-note").textContent = now && now.short ? "Updated. Your guests will see the changes on the same link." : "Updated. Share this new link with your guests.";
+    const left = now && now.editsLeft != null ? ` ${now.editsLeft} of ${FREE_EDITS} free changes left.` : "";
+    $("link-note").textContent = (now && now.short ? "Updated. Your guests will see the changes on the same link." : "Updated. Share this new link with your guests.") + left;
   });
   // already paid on this device? show the link instead of payment
   try { const saved = JSON.parse(localStorage.getItem(ORDER) || "null"); if (saved) { $("pay").hidden = true; $("done").hidden = false; $("final-link").value = saved.link; $("open-final").href = saved.link; $("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`You're invited! 💌 Open our wedding invitation: ${saved.link}`); $("order-id").textContent = saved.order.id; } } catch (e) {}

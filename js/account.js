@@ -38,6 +38,7 @@
         <h3>${esc(o.names || "Your invite")}</h3>
         <p class="acct-meta">${esc(t.name)} design${o.date ? " · " + esc(o.date) : ""}</p>
         ${o.paid ? statsHTML(o.stats) : ""}
+        ${o.paid && o.editsLeft != null ? `<p class="acct-edits">${o.editsLeft > 0 ? `<b>${o.editsLeft}</b> of ${FREE_EDITS} free changes left` : `No free changes left. <a href="${esc(waLink("Hi SwipeInvite! I need another change on my invite " + o.link))}" target="_blank" rel="noopener">Message us</a> to change more.`}</p>` : ""}
         <div class="acct-btns">
           ${o.paid ? `<a class="btn btn--primary btn--sm" href="${esc(o.link)}" target="_blank" rel="noopener">Open</a>
             <a class="btn btn--outline btn--sm" href="${share(o.link)}" target="_blank" rel="noopener">Share</a>
@@ -96,7 +97,7 @@
     if (pic) ic.style.backgroundImage = `url("${pic}")`; else ic.textContent = (SIAuth.name()[0] || "").toUpperCase();
     $("acct-lead").textContent = "Your invites and drafts, on every device you sign in to.";
     const [inv, dr, stats] = await Promise.all([SIStore.myInvites(), SIStore.myDrafts(), SIStore.myStats ? SIStore.myStats() : {}]);
-    const paid = inv.filter(r => tplOf(r.template)).map(r => ({ t: tplOf(r.template), o: { paid: true, link: `${location.origin}/i/${r.id}`, names: namesOf(r.data), date: when(r.updated_at || r.created_at), stats: stats[r.id] || { views: 0, rsvps: [] } } }));
+    const paid = inv.filter(r => tplOf(r.template)).map(r => ({ t: tplOf(r.template), o: { paid: true, link: `${location.origin}/i/${r.id}`, names: namesOf(r.data), date: when(r.updated_at || r.created_at), stats: stats[r.id] || { views: 0, rsvps: [] }, editsLeft: r.edits_allowed != null ? Math.max(0, r.edits_allowed - (r.edit_count || 0)) : null } }));
     const paidTpl = new Set(inv.map(r => r.template));
     const drafts = dr.filter(r => tplOf(r.template) && !paidTpl.has(r.template)).map(r => ({ t: tplOf(r.template), o: { names: namesOf(r.data), date: when(r.updated_at) } }));
     // add device-only items not yet in the account

@@ -39,6 +39,7 @@
     open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>',
     rupee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 5h10M7 9h10M7 5c5 0 6 8 0 8l7 6"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>'
   };
@@ -71,11 +72,12 @@
         <p class="adm-sub">${esc(tplName(r.template))} · <span class="adm-link">/i/${esc(r.id)}</span></p>
         <p class="adm-sub">${who(r)}</p>
         <p class="adm-sub">${p.amount ? inr(p.amount) + " · " : ""}${esc(p.method || "")}${p.payment_id || p.id ? " · " + esc(p.payment_id || p.id) : ""} · ${when(r.created_at)}${r.updated_at && r.updated_at !== r.created_at ? " · edited " + ago(r.updated_at) : ""}</p>
-        <p class="adm-sub adm-stat-line"><b>${st.views}</b> views · <b>${st.rsvps}</b> RSVPs${st.last_view ? " · last opened " + ago(st.last_view) : ""}</p>
+        <p class="adm-sub adm-stat-line"><b>${st.views}</b> views · <b>${st.rsvps}</b> RSVPs${st.last_view ? " · last opened " + ago(st.last_view) : ""}${r.edits_allowed != null ? ` · changes <b>${r.edit_count || 0}/${r.edits_allowed}</b>` : ""}</p>
       </div>
       <div class="adm-acts">
         <a class="adm-act" href="${esc(link)}" target="_blank" rel="noopener" title="Open">${ic.open}<span>Open</span></a>
         <button class="adm-act" type="button" data-copy="${esc(link)}" title="Copy link">${ic.copy}<span>Copy</span></button>
+        ${r.edits_allowed != null ? `<button class="adm-act" type="button" data-add-edits="${esc(r.id)}" title="Allow 3 more changes">${ic.edit}<span>+3 changes</span></button>` : ""}
         <button class="adm-act adm-act--del" type="button" data-del-invite="${esc(r.id)}" data-label="${esc(names(r.data) || r.id)}" title="Delete">${ic.del}<span>Delete</span></button>
       </div>
     </article>`;
@@ -191,6 +193,12 @@
       tab = tb.dataset.tab;
       document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b === tb));
       return draw();
+    }
+    const ae = e.target.closest("[data-add-edits]");
+    if (ae) {
+      try { const left = await rpc("admin_add_edits", { p_id: ae.dataset.addEdits, p_n: 3 }); toast(`Done: ${left} changes left for this couple`); load(); }
+      catch (er) { toast("Couldn't add changes (" + er.message + ")"); }
+      return;
     }
     const cp = e.target.closest("[data-copy]");
     if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast("Link copied"); } catch (er) { toast(cp.dataset.copy); } return; }

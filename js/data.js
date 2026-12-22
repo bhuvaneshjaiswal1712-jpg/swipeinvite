@@ -207,6 +207,9 @@ function prettyDate(iso, opts) {
 }
 // Business email shown on the contact page and receipts
 const CONTACT_EMAIL = "hello@swipeinvite.in";
+// Free changes after an invite goes live (one change = one press of "Update my link").
+// The database enforces this (edit-limit.sql); the team can add more from the dashboard.
+const FREE_EDITS = 3;
 function waLink(text, number = WHATSAPP_NUMBER) {
   // until the real WhatsApp number is filled in above, "talk to us" links go to the contact page
   if (number && /X/i.test(number)) return "/contact.html";
