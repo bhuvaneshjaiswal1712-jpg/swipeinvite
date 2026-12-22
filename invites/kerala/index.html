@@ -424,7 +424,7 @@ $('#routeBtn').href=CONFIG.mapUrl;
 
 /* ---------- rose petals (real petal sprites) ---------- */
 const cv=$('#petals'),cx=cv.getContext('2d');let W=0,H=0;const P=[];
-const SPR=new Image();SPR.src='assets/petals.webp';const NS=12,CS=128,MAXP=60;
+const SPR=new Image();SPR.src='assets/petals.webp';const NS=12,CS=128,MAXP=34;
 function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
 size();
 function add(x,y,kind,vx=0,vy=0){if(kind!=='spark'&&P.length>MAXP)return;P.push({x,y,vx,vy,k:kind||'rose',i:Math.random()*NS|0,s:kind==='spark'?2+Math.random()*2.5:20+Math.random()*16,
