@@ -10,6 +10,13 @@
    With none of these the invite shows its normal demo text.
    ========================================================= */
 (function () {
+  // Inside the site's phone previews: no scrollbars (guests on phones never see them anyway)
+  if (window.self !== window.top) {
+    const st = document.createElement("style");
+    st.textContent = "html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
   const slug = (location.pathname.match(/\/invites\/([^/]+)/) || [])[1];
   const form = window.TEMPLATE_FORMS && TEMPLATE_FORMS[slug];
   const P = new URLSearchParams(location.search);

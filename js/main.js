@@ -455,3 +455,45 @@ function applySiteExtras() {
     try { await navigator.clipboard.writeText(link); note.textContent = "Copied: " + link; } catch (er) { note.textContent = link; }
   });
 })();
+
+/* ---- Up / down buttons beside the phone previews (the preview itself has no scrollbar) ---- */
+(function () {
+  const UP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+  const DOWN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  // the element that really scrolls inside the invite (page or a full-screen container)
+  const scroller = doc => {
+    let best = doc.scrollingElement || doc.documentElement, bestH = best.scrollHeight - best.clientHeight;
+    doc.querySelectorAll("body *").forEach(el => {
+      const h = el.scrollHeight - el.clientHeight;
+      if (h > bestH + 20 && el.clientHeight > 200) { const o = getComputedStyle(el).overflowY; if (o === "auto" || o === "scroll") { best = el; bestH = h; } }
+    });
+    return best;
+  };
+  const move = (frame, dir) => {
+    let doc; try { doc = frame.contentDocument; } catch (e) { return; }
+    if (!doc) return;
+    const el = scroller(doc), before = el.scrollTop;
+    el.scrollBy({ top: dir * el.clientHeight * 0.85, behavior: "smooth" });
+    // swipe-style invites that don't scroll natively: send a wheel / key instead
+    setTimeout(() => {
+      if (Math.abs(el.scrollTop - before) > 2) return;
+      const w = frame.contentWindow, t = doc.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2) || doc.body;
+      try { t.dispatchEvent(new w.WheelEvent("wheel", { deltaY: dir * 400, bubbles: true, cancelable: true })); } catch (e) {}
+      try { doc.dispatchEvent(new w.KeyboardEvent("keydown", { key: dir > 0 ? "ArrowDown" : "ArrowUp", bubbles: true })); } catch (e) {}
+    }, 260);
+  };
+  const add = box => {
+    if (box.querySelector(".pv-side") || (box.parentElement && box.parentElement.querySelector(".live-info .pv-side"))) return;
+    const frame = box.querySelector("iframe"); if (!frame) return;
+    const nav = document.createElement("div");
+    nav.className = "pv-side";
+    nav.innerHTML = `<button type="button" aria-label="Scroll the preview up" data-dir="-1">${UP}</button><button type="button" aria-label="Scroll the preview down" data-dir="1">${DOWN}</button>`;
+    nav.addEventListener("click", e => { const b = e.target.closest("button"); if (b) move(frame, Number(b.dataset.dir)); });
+    // details page: the phone frame clips its edges, so the buttons go in the column beside it
+    const side = box.classList.contains("live-phone") && box.parentElement && box.parentElement.querySelector(".live-info");
+    if (side) { nav.classList.add("pv-side--inline"); nav.insertAdjacentHTML("afterbegin", '<span>Scroll preview</span>'); side.appendChild(nav); }
+    else box.appendChild(nav);
+  };
+  const scan = () => document.querySelectorAll(".live-phone, .phone--xl").forEach(add);
+  document.addEventListener("DOMContentLoaded", () => { scan(); setTimeout(scan, 1500); });
+})();
