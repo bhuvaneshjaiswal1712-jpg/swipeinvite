@@ -247,7 +247,7 @@ window.SI&&SI.config(CONFIG);
 const C=CONFIG,$=(s,r=document)=>r.querySelector(s),enc=encodeURIComponent;
 const app=$('#app'),world=$('#world'),track=$('#track'),glc=$('#gl'),fx=$('#fx');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const qs=new URLSearchParams(location.search),guest=(qs.get('guest')||'').slice(0,40).replace(/[<>&"]/g,'');
+const qs=new URLSearchParams(location.search),guest=(qs.get('guest')||'').slice(0,40).replace(/[<>"]/g,'');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- scenes: image + living regions (uv of the painting) ---------- */
