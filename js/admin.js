@@ -46,12 +46,13 @@
   const who = r => r.email ? `<span class="adm-who">${esc(r.customer || r.email)}${r.customer ? ` <small>${esc(r.email)}</small>` : ""}</span>` : `<span class="adm-who adm-guest">Guest checkout</span>`;
   const thumb = slug => { const t = TEMPLATES.find(x => x.slug === slug); return t ? `<img class="adm-thumb" src="${esc(t.cover)}" alt="" loading="lazy">` : `<span class="adm-thumb"></span>`; };
 
+  const back = r => Number(r.refunded) || 0;   // rupees refunded
   function rowPayment(r) {
     const inv = db.invites.find(i => i.id === r.invite_id), link = r.invite_id ? `${location.origin}/i/${r.invite_id}` : "";
     return `<article class="adm-row">
       ${inv ? thumb(inv.template) : `<span class="adm-thumb adm-thumb--rupee">${ic.rupee}</span>`}
       <div class="adm-info">
-        <div class="adm-line1"><b>${inr(r.amount)}</b><span class="adm-pill adm-pill--live">Paid</span>${r.is_test ? '<span class="adm-pill">Test</span>' : ""}${r.method ? `<span class="adm-pill">${esc(String(r.method).toUpperCase())}</span>` : ""}</div>
+        <div class="adm-line1"><b>${inr(r.amount)}</b>${back(r) >= r.amount ? '<span class="adm-pill adm-pill--back">Refunded</span>' : `<span class="adm-pill adm-pill--live">Paid</span>${back(r) ? `<span class="adm-pill adm-pill--back">${inr(back(r))} refunded</span>` : ""}`}${r.is_test ? '<span class="adm-pill">Test</span>' : ""}${r.method ? `<span class="adm-pill">${esc(String(r.method).toUpperCase())}</span>` : ""}</div>
         <p class="adm-sub">${esc(inv ? (names(inv.data) || "Unnamed invite") + " · " + tplName(inv.template) : (r.invite_id ? "Invite deleted" : "No invite link"))}</p>
         <p class="adm-sub">${r.email ? esc(r.email) : ""}${r.email && r.contact ? " · " : ""}${r.contact ? esc(r.contact) : ""}</p>
         <p class="adm-sub"><span class="adm-link">${esc(r.payment_id)}</span> · ${when(r.created_at)} ${new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</p>
@@ -153,12 +154,14 @@
     $("empty").textContent = q ? "No matches." : (tab === "payments" ? "No real payments yet. They appear here the moment a customer pays." : tab === "reviews" ? "No reviews yet. Paying customers can write one from My invites." : "Nothing here yet.");
   }
   function stats() {
-    const real = db.payments.filter(r => !r.is_test), now = new Date();
-    const sum = a => a.reduce((t, r) => t + (Number(r.amount) || 0), 0);
+    const real = db.payments.filter(r => !r.is_test && back(r) < r.amount), now = new Date();
+    const sum = a => a.reduce((t, r) => t + (Number(r.amount) || 0) - back(r), 0);
     const month = real.filter(r => { const d = new Date(r.created_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
     const today = real.filter(r => new Date(r.created_at).toDateString() === now.toDateString());
     $("s-pay").textContent = inr(sum(real));
     $("s-pay-sub").textContent = `${real.length} payment${real.length === 1 ? "" : "s"}${today.length ? ` · ${today.length} today` : ""}`;
+    const gone = db.payments.filter(r => !r.is_test && back(r));
+    if (gone.length) $("s-pay-sub").textContent += ` · ${inr(gone.reduce((t, r) => t + back(r), 0))} refunded`;
     $("s-month").textContent = inr(sum(month));
     $("s-month-sub").textContent = `${month.length} order${month.length === 1 ? "" : "s"} in ${now.toLocaleDateString("en-IN", { month: "long" })}`;
     const demo = db.invites.filter(r => r.payment && r.payment.demo).length, team = db.invites.filter(r => r.payment && r.payment.team).length;
@@ -187,11 +190,20 @@
       db = { payments: pays || [], invites: d.invites || [], drafts: d.drafts || [], customers: d.customers || [], reviews: revs || [] };
       stat = {}; (st || []).forEach(x => { stat[x.invite_id] = { views: +x.views || 0, rsvps: +x.rsvps || 0, last_view: x.last_view }; });
       stats(); draw();
+      refunds();
     } catch (e) {
       if (e.status === 403 || e.status === 401 || e.status === 400) return denied();
       if (e.status === 404) { message("The admin setup hasn't been run in Supabase yet (admin-setup.sql)."); return; }
       message("Couldn't load the dashboard. " + e.message);
     } finally { $("refresh").disabled = false; }
+  }
+  // refunds are made in Razorpay: fetch them in the background and redraw if something changed
+  async function refunds() {
+    if (!db.payments.length) return;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/razorpay-verify`, { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SIAuth.token, "Content-Type": "application/json" }, body: JSON.stringify({ sync_refunds: true }) });
+      if (r.ok && (await r.json()).changed) { db.payments = await rpc("admin_payments") || db.payments; stats(); draw(); }
+    } catch (e) {}
   }
   function message(t) { $("msg").textContent = t; show("msg", true); }
   function denied() {
