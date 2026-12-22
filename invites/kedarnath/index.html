@@ -655,8 +655,8 @@ try{const l=localStorage.getItem('kedLang');if(l==='hi'||l==='en')LANG=l}catch(_
 function calLink(ev){const f=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const a=new Date(ev.start),b=new Date(a.getTime()+ev.hours*36e5);
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(ev.name+' · '+CONFIG.groom+' & '+CONFIG.bride)+'&dates='+f(a)+'/'+f(b)+'&location='+encodeURIComponent(ev.where)+'&details='+encodeURIComponent('Dress code: '+ev.dress)}
 /* personal greeting: share links like ...#sharma-family */
-const guest=decodeURIComponent((location.hash||'').slice(1)).replace(/[^\p{L}\s-]/gu,'').replace(/-/g,' ').trim().slice(0,40);
-if(guest){const g=guest.replace(/\b\p{L}/gu,c=>c.toUpperCase());langHooks.push(()=>$('#gGuest').textContent=tt('Dear ','प्रिय ')+g);$('#gGuest').hidden=false;langHooks.push(()=>$('#bGuest').textContent=tt('Dear ','प्रिय ')+g+',');$('#bGuest').hidden=false;}
+const guest=decodeURIComponent((location.hash||'').slice(1)).replace(/[^\p{L}\p{M}\p{N}\s&.'-]/gu,'').replace(/-/g,' ').trim().slice(0,40);
+if(guest){const g=guest;langHooks.push(()=>$('#gGuest').textContent=tt('Dear ','प्रिय ')+g);$('#gGuest').hidden=false;langHooks.push(()=>$('#bGuest').textContent=tt('Dear ','प्रिय ')+g+',');$('#bGuest').hidden=false;}
 langHooks.push(()=>{if(CONFIG.sample)$('#sample').textContent=tt('Sample dates and venue. Edit the CONFIG block.','नमूना तिथियाँ और स्थान। CONFIG में बदलें।')});
 document.documentElement.classList.add('locked');
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
