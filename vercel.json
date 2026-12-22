@@ -3,6 +3,10 @@
     {
       "source": "/i/:id",
       "destination": "/i/index.html"
+    },
+    {
+      "source": "/i/:id/:guest",
+      "destination": "/i/index.html"
     }
   ],
   "redirects": [
