@@ -1455,3 +1455,6 @@ a.si-banner:hover { text-decoration: underline; }
   .ed-tpl img { display: none; }
   .ed-bar-mid b { font-size: 18px; }
 }
+.any-city { max-width: 640px; margin: 14px auto 0; padding: 12px 16px; border-radius: 14px; background: rgba(240,211,138,.18); border: 1px solid var(--sand); font-size: 14px; line-height: 1.55; color: var(--ink, #3d2a24); }
+.any-city b { color: var(--maroon); }
+.any-city--sm { margin: 10px 0 0; max-width: none; font-size: 13px; padding: 10px 14px; }
