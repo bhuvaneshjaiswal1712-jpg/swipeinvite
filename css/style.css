@@ -1393,3 +1393,9 @@ fieldset.choice legend { font-size: 14px; font-weight: 600; color: var(--maroon)
 .acct-edits b { color: var(--maroon); }
 .acct-edits a { color: var(--maroon); font-weight: 600; }
 #edits-left { font-weight: 600; color: var(--maroon); }
+.team-free { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--sand); }
+.team-free .btn { width: 100%; }
+.team-free .note { font-size: 12px; margin: 8px 0 0; }
+.nu-dash { display: block; padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--maroon); text-decoration: none; border-top: 1px solid var(--sand); }
+.nu-dash:hover { background: rgba(240,211,138,.18); }
+.nu-dash[hidden] { display: none; }
