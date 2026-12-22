@@ -366,17 +366,52 @@ document.addEventListener("DOMContentLoaded", () => {
    <div class="guest-maker" data-link="https://swipeinvite.in/i/…"> with an input,
    a [data-guest-copy] button and a [data-guest-wa] link. */
 (function () {
-  const guestLink = (link, name) => link + (link.includes("?") ? "&" : "?") + "guest=" + encodeURIComponent(name.trim());
+  // swipeinvite.in/i/<invite>/Sharma-ji-and-family (capitals kept, spaces become dashes, Hindi works)
+  const slugName = name => name.trim().replace(/[\/?#%]+/g, " ").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  const guestLink = (link, name) => {
+    const n = slugName(name);
+    if (!n) return link;
+    return /\/i\/[^/?#]+$/.test(link) ? `${link}/${encodeURIComponent(n).replace(/%2D/gi, "-")}` : link + (link.includes("?") ? "&" : "?") + "guest=" + encodeURIComponent(name.trim());
+  };
+  const waText = (name, link) => `${name ? "Dear " + name + ", you" : "You"}'re invited! 💌 Open our wedding invitation: ${link}`;
   const gmUpdate = box => {
     const name = box.querySelector("input").value.trim(), wa = box.querySelector("[data-guest-wa]");
     const link = name ? guestLink(box.dataset.link, name) : box.dataset.link;
-    if (wa) wa.href = "https://wa.me/?text=" + encodeURIComponent(`${name ? "Dear " + name + ", you" : "You"}'re invited! 💌 Open our wedding invitation: ${link}`);
+    if (wa) wa.href = "https://wa.me/?text=" + encodeURIComponent(waText(name, link));
     return link;
   };
-  window.SIGuestLinks = { refresh: () => document.querySelectorAll(".guest-maker").forEach(gmUpdate) };
-  document.addEventListener("input", e => { const b = e.target.closest && e.target.closest(".guest-maker"); if (b) gmUpdate(b); });
+  // Many guests at once: one name per line -> a list of links
+  const bulkDraw = box => {
+    const out = box.querySelector(".guest-bulk-out"), ta = box.querySelector(".guest-bulk textarea");
+    if (!out || !ta) return;
+    const names = [...new Set(ta.value.split(/\n|,/).map(x => x.trim()).filter(Boolean))].slice(0, 500);
+    out.innerHTML = names.length ? `<p class="note"><b>${names.length}</b> link${names.length === 1 ? "" : "s"} ready. <button class="btn btn--outline btn--sm" type="button" data-guest-copy-all>Copy all</button></p><ul>${names.map(n => {
+      const l = guestLink(box.dataset.link, n);
+      return `<li><span><b>${esc(n)}</b><small>${esc(l)}</small></span><span class="guest-row-btns"><button class="btn btn--outline btn--sm" type="button" data-guest-copy-one="${esc(l)}">Copy</button><a class="btn btn--primary btn--sm" href="https://wa.me/?text=${encodeURIComponent(waText(n, l))}" target="_blank" rel="noopener">WhatsApp</a></span></li>`;
+    }).join("")}</ul>` : "";
+    out.dataset.all = names.map(n => `${n}: ${guestLink(box.dataset.link, n)}`).join("\n");
+  };
+  window.SIGuestLinks = { refresh: () => document.querySelectorAll(".guest-maker").forEach(b => { gmUpdate(b); bulkDraw(b); }) };
+  document.addEventListener("input", e => { const b = e.target.closest && e.target.closest(".guest-maker"); if (b) { gmUpdate(b); if (e.target.closest(".guest-bulk")) bulkDraw(b); } });
+  // add the bulk box under every single-name maker
+  const addBulk = box => {
+    if (box.querySelector(".guest-bulk")) return;
+    const d = document.createElement("details");
+    d.className = "guest-bulk";
+    d.innerHTML = `<summary>Many guests? Make all links at once</summary>
+      <label><span>Paste your guest list, one name per line</span><textarea rows="5" placeholder="Sharma ji and family&#10;Verma family&#10;Priya & Rohan"></textarea></label>
+      <div class="guest-bulk-out"></div>`;
+    box.appendChild(d);
+  };
+  const scanBulk = () => document.querySelectorAll(".guest-maker").forEach(addBulk);
+  new MutationObserver(scanBulk).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", scanBulk); scanBulk();
   document.addEventListener("toggle", e => { const b = e.target.querySelector && e.target.querySelector(".guest-maker"); if (b) gmUpdate(b); }, true);
   document.addEventListener("click", async e => {
+    const one = e.target.closest && e.target.closest("[data-guest-copy-one]");
+    if (one) { try { await navigator.clipboard.writeText(one.dataset.guestCopyOne); one.textContent = "Copied"; setTimeout(() => one.textContent = "Copy", 1500); } catch (er) {} return; }
+    const all = e.target.closest && e.target.closest("[data-guest-copy-all]");
+    if (all) { const out = all.closest(".guest-bulk-out"); try { await navigator.clipboard.writeText(out.dataset.all || ""); all.textContent = "All copied"; setTimeout(() => all.textContent = "Copy all", 1800); } catch (er) {} return; }
     const btn = e.target.closest && e.target.closest("[data-guest-copy]"); if (!btn) return;
     const box = btn.closest(".guest-maker"), link = gmUpdate(box), note = box.querySelector(".note");
     try { await navigator.clipboard.writeText(link); note.textContent = "Copied: " + link; } catch (er) { note.textContent = link; }
