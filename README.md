@@ -73,12 +73,19 @@ Already done:
 - Server functions `razorpay-order` and `razorpay-verify` (in `supabase/functions/`) are deployed on Supabase with "Verify JWT" off.
 - Payments are live (`PAYMENTS_LIVE = true` in js/data.js). The checkout code is in js/details.js.
 
-To go live:
-1. Razorpay dashboard → Account & Settings → API Keys → generate **Live** keys (Test keys first, if you want to try it).
-2. Supabase → Edge Functions → **Secrets** → add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Type them yourself; never put the secret in the website files.
-3. Set `PAYMENTS_LIVE = true` in js/data.js and deploy.
-4. Run part 2 of `razorpay-setup.sql` (the `revoke insert` line) so only a verified payment can create an invite link.
-5. Make one real ₹2,799 payment, check the link works, then refund it from the Razorpay dashboard.
+- `backup-stats-reviews.sql` has been run: payment backup, visitor counts, reviews.
+
+How a payment becomes an invite (never twice, see `fulfil_order` in the SQL file):
+1. Opening checkout saves the couple's details in `pending_orders`.
+2. After paying, the page asks `razorpay-verify` for the link. If the page was closed, it asks again on the next visit.
+3. Backup: Razorpay calls `razorpay-verify` itself (webhook). Needs `RAZORPAY_WEBHOOK_SECRET` in Supabase → Edge Functions → Secrets, the same secret in Razorpay → Webhooks, and the events `payment.captured`, `payment.authorized`, `order.paid`.
+
+Testing: signed in as the team, the payment page has "Make a ₹1 test payment". It isn't counted as revenue; refund it in Razorpay.
+
+## Link previews, visitor counts and reviews
+- `api/invite.js` (a Vercel function) opens `/i/…` links with "Asha weds Ravi" as the title for WhatsApp.
+- Dashboard → Website visitors shows daily totals only. No personal details are stored.
+- Reviews: paying customers write them in My invites; the team approves them in Dashboard → Reviews. The home page section stays hidden until one is approved.
 
 ## Views, RSVPs and personal guest links
 - Every guest who opens a paid link adds a view; every RSVP sent on WhatsApp is copied to the couple's "My invites" page.

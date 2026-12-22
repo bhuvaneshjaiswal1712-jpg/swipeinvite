@@ -80,12 +80,20 @@
         <div class="adm-stat"><small>Customers</small><b id="s-cust">0</b></div>
       </div>
 
+      <section class="adm-visit" id="visit" hidden aria-label="Website visitors">
+        <div class="av-head"><h2>Website visitors</h2>
+          <div class="av-days" role="group" aria-label="Period"><button type="button" data-days="1" aria-pressed="false">Today</button><button type="button" data-days="7" aria-pressed="true">7 days</button><button type="button" data-days="30" aria-pressed="false">30 days</button></div></div>
+        <div class="av-body"><ol class="av-funnel" id="v-funnel"></ol><div class="av-top"><h3>Most opened designs</h3><ul id="v-top"></ul></div></div>
+        <p class="note" id="v-note">Each phone or computer counts once a day. Your team's visits aren't counted.</p>
+      </section>
+
       <div class="adm-bar">
         <div class="adm-tabs" role="tablist">
           <button role="tab" type="button" data-tab="payments" aria-selected="true">Payments <span id="c-payments"></span></button>
           <button role="tab" type="button" data-tab="invites" aria-selected="false">Invites <span id="c-invites"></span></button>
           <button role="tab" type="button" data-tab="drafts" aria-selected="false">Drafts <span id="c-drafts"></span></button>
           <button role="tab" type="button" data-tab="customers" aria-selected="false">Customers <span id="c-customers"></span></button>
+          <button role="tab" type="button" data-tab="reviews" aria-selected="false">Reviews <span id="c-reviews"></span></button>
         </div>
         <input class="adm-search" id="q" type="search" placeholder="Search names, emails, phone, payment ID…" aria-label="Search">
       </div>

@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/i/:id",
-      "destination": "/i/index.html"
+      "destination": "/api/invite?id=:id"
     },
     {
       "source": "/i/:id/:guest",
-      "destination": "/i/index.html"
+      "destination": "/api/invite?id=:id"
     }
   ],
   "redirects": [
@@ -57,5 +57,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/invite.js": {
+      "includeFiles": "i/index.html"
+    }
+  }
 }
