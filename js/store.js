@@ -72,7 +72,7 @@ window.SIStore = (function () {
 
   // Razorpay (real payments): the order is made and checked on the server, never in the browser
   const fn = (name, body) => fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: "POST", headers: head(), body: JSON.stringify(body) })
-    .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Payment problem (" + r.status + ")"); return j; });
+    .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "Payment problem (" + r.status + ")"), { status: r.status }); return j; });
   const createOrder = template => fn("razorpay-order", { template });
   const verifyPayment = body => fn("razorpay-verify", body);
 
@@ -166,3 +166,11 @@ window.SIStore = (function () {
 
   return { online, publish, load, teamCreate, createOrder, verifyPayment, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
 })();
+
+/* A Razorpay payment that succeeded but whose link hasn't been made yet (connection dropped, phone locked…) */
+const SIPaid = {
+  KEY: "si-paid-pending",
+  get() { try { return JSON.parse(localStorage.getItem(this.KEY) || "null"); } catch (e) { return null; } },
+  set(p) { try { localStorage.setItem(this.KEY, JSON.stringify(p)); } catch (e) {} },
+  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} }
+};

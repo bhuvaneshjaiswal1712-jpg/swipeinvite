@@ -26,7 +26,7 @@
     else if (location.hash.startsWith("#d=")) data = JSON.parse(LZString.decompressFromEncodedURIComponent(location.hash.slice(3)));
     else if (P.get("id")) {
       data = JSON.parse(sessionStorage.getItem("si-inv-" + P.get("id")) || "null");
-      if (!data) { location.replace("/i/" + encodeURIComponent(P.get("id"))); }
+      if (!data) { location.replace("/i/" + encodeURIComponent(P.get("id")) + (P.get("guest") ? "?guest=" + encodeURIComponent(P.get("guest")) : "")); }
     }
   } catch (e) { data = null; }
 
@@ -366,6 +366,7 @@
   window.SI = {
     data: v,
     config(C) {
+      nameCfg = C;
       try { (ADAPT[slug] || (() => {}))(C); } catch (e) { console.warn("SwipeInvite: could not apply details", e); }
       // the song is played by SwipeInvite's own player (below), so the design's built-in music stays off
       if ("music" in C) C.music = "";
@@ -415,11 +416,81 @@
     if (document.body) addBtn(); else document.addEventListener("DOMContentLoaded", addBtn);
   }
 
+  // ---- Long names: shrink a name only when it would be cut off on this screen ----
+  let nameCfg = null;
+  const fitNames = (() => {
+    const cx = document.createElement("canvas").getContext("2d");
+    const touched = new Map();
+    const ONE_LINE = { rajput: ".front .nm", jaipur: ".sc p.nm", kedarnath: "#gGuest" };   // these must stay on one line or they run into the artwork
+    const names = () => {
+      const C = nameCfg || {}, out = new Set();
+      const add = x => { if (typeof x === "string" && x.trim().length > 1) out.add(x.trim()); else if (x && typeof x === "object") { add(x.name); add(x.full); } };
+      [C, C.hi || {}].forEach(o => ["bride", "groom", "brideFull", "groomFull", "short"].forEach(k => add(o[k])));
+      add(guestName);
+      return [...out];
+    };
+    return () => {
+      const list = names(); if (!list.length || !document.body) return;
+      touched.forEach((s, el) => { el.style.fontSize = s.fs; el.style.whiteSpace = s.ws; });
+      touched.clear();
+      const vw = document.documentElement.clientWidth, els = new Set();
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n; (n = walk.nextNode());) {
+        const p = n.parentElement;
+        if (!p || /^(SCRIPT|STYLE|OPTION|TEXTAREA)$/.test(p.tagName) || !list.some(x => n.nodeValue.includes(x))) continue;
+        const one = ONE_LINE[slug] && p.closest(ONE_LINE[slug]);
+        els.add(one || p);
+      }
+      els.forEach(el => {
+        const cs = getComputedStyle(el), size = parseFloat(cs.fontSize);
+        if (size < 20) return;                                // small print wraps on its own
+        const single = ONE_LINE[slug] && el.matches(ONE_LINE[slug]);
+        // room = the narrowest box around the name (0 = inline or hidden, so it says nothing)
+        let room = vw - 28;
+        for (let b = single || cs.display === "inline" || cs.display === "inline-block" ? el.parentElement : el; b && b !== document.body; b = b.parentElement) {
+          if (!b.clientWidth) continue;
+          const c = getComputedStyle(b), w = b.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+          if (w > 60) room = Math.min(room, w);
+          // side by side (bride | groom): each gets an equal share, not whatever its name pushes it to
+          const pr = b.parentElement, pc = pr && getComputedStyle(pr);
+          if (pc && pr.clientWidth && (/flex/.test(pc.display) ? !/column/.test(pc.flexDirection) : /grid/.test(pc.display) && pc.gridTemplateColumns.split(" ").length > 1)) {
+            const kids = [...pr.children].filter(k => k.offsetWidth > 60 && getComputedStyle(k).position !== "absolute").length;
+            if (kids > 1) room = Math.min(room, pr.clientWidth / kids - 10);
+          }
+        }
+        cx.font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+        const ls = parseFloat(cs.letterSpacing) || 0;
+        const wide = t => { t = cs.textTransform === "uppercase" ? t.toUpperCase() : t; const m = cx.measureText(t); return Math.max(m.width, (m.actualBoundingBoxRight || 0) + (m.actualBoundingBoxLeft || 0)) + ls * t.length; };
+        const text = el.textContent.replace(/\s+/g, " ").trim(), bits = [];
+        for (let tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n; (n = tw.nextNode());) bits.push(...n.nodeValue.trim().split(/\s+/));   // <br> counts as a break
+        const word = Math.max(...bits.map(wide)) * 1.05, whole = wide(text) * 1.05;
+        let line = single || /nowrap|pre$/.test(cs.whiteSpace), need = line ? whole : word, wrap = false;
+        if (line && !single && room / need < .62 && text.includes(" ")) { need = word; wrap = true; }
+        if (need <= room) return;
+        touched.set(el, { fs: el.style.fontSize, ws: el.style.whiteSpace });
+        if (wrap) el.style.whiteSpace = "normal";
+        if (single) el.style.whiteSpace = "nowrap";
+        el.style.fontSize = Math.max(15, size * room / need).toFixed(1) + "px";
+      });
+    };
+  })();
+  (() => {
+    let t; const soon = ms => { clearTimeout(t); t = setTimeout(fitNames, ms); };
+    document.addEventListener("DOMContentLoaded", () => { fitNames(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames); });
+    addEventListener("load", () => { fitNames(); setTimeout(fitNames, 1500); });
+    addEventListener("resize", () => soon(200));
+    document.addEventListener("click", () => soon(500), true);   // language switch, pages that appear on tap
+  })();
+
   // ---- Guest's own name on the link (?guest=Sharma+Family) ----
   const guestName = (P.get("guest") || "").replace(/[<>"]/g, "").trim().slice(0, 40);
   if (guestName && slug === "kedarnath" && !location.hash) {
     // Kedarnath reads the guest's name from the #part of the link
     history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(guestName));
+  }
+  // these two have an RSVP form that doesn't pick the guest's name up by itself
+  if (guestName && (slug === "kerala" || slug === "kedarnath")) {
+    addEventListener("load", () => { const i = document.getElementById(slug === "kerala" ? "rName" : "rn"); if (i && !i.value) i.value = guestName; });
   }
   if (guestName && slug === "kerala") {
     // Kerala has no greeting of its own: a small "Dear …" card on the cover, gone after the first tap
@@ -465,7 +536,7 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = ".sample{display:none!important}";
+  css.textContent = ".sample,#sample,#samplenote{display:none!important}";
   document.head.appendChild(css);
   function start() {
     notes(); walk(document.body);

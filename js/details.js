@@ -546,6 +546,35 @@
     sc.onload = res; sc.onerror = () => rej(new Error("Couldn't open the payment window. Check your internet and try again."));
     document.head.appendChild(sc);
   });
+  // A payment that went through but whose link isn't made yet (see SIPaid in store.js)
+  const pendingPaid = () => { const p = SIPaid.get(); return p && p.template === t.slug ? p : null; };
+  const payLabel = $("pay-rzp").innerHTML;
+  const askSettle = msg => {
+    const btn = $("pay-rzp"), err = $("pay-err");
+    btn.disabled = false; btn.textContent = "Get my link (already paid)";
+    err.textContent = msg; err.hidden = false;
+  };
+  async function settle(p) {
+    const btn = $("pay-rzp"), err = $("pay-err");
+    err.hidden = true; btn.disabled = true; btn.textContent = "Payment received. Making your link…";
+    let r, last;
+    for (const wait of [0, 2000, 4000, 8000]) {
+      if (wait) await new Promise(x => setTimeout(x, wait));
+      try { const { amount: _a, ...body } = p; r = await SIStore.verifyPayment(body); break; }
+      catch (e) { last = e; if (e.status && e.status < 500) break; }
+    }
+    if (!r) return askSettle((last && last.status ? last.message : "Your payment went through, but the connection dropped before your link was ready.") + " You won't be charged again: press the button to try once more. Payment reference: " + p.payment_id);
+    SIPaid.clear();
+    const prevSaved = JSON.parse(localStorage.getItem(ORDER) || "null");
+    const order = { id: p.payment_id, amount: p.amount, demo: false, at: new Date().toISOString(), method: "Razorpay",
+      editKey: r.edit_key || (prevSaved && prevSaved.id === r.id && prevSaved.order && prevSaved.order.editKey) || "" };
+    const saved = { order, link: `${location.origin}/i/${r.id}`, short: true, id: r.id, template: t.slug, names: p.names };
+    try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
+    btn.disabled = false; btn.innerHTML = payLabel;
+    showDone(saved, "Payment successful. A receipt is on its way from Razorpay.");
+  }
+  if (pendingPaid()) askSettle("You've already paid for this invite. Press the button to get your link.");
+
   async function livePay() {
     const btn = $("pay-rzp"), err = $("pay-err"), label = btn.innerHTML;
     const fail = m => { err.textContent = m; err.hidden = false; btn.disabled = false; btn.innerHTML = label; };
@@ -563,21 +592,12 @@
         notes: { names: coupleNames() },
         theme: { color: "#5A1419" },
         modal: { ondismiss: () => { btn.disabled = false; btn.innerHTML = label; } },
-        handler: async resp => {
-          btn.textContent = "Payment received. Making your link…";
-          try {
-            const r = await SIStore.verifyPayment({
-              order_id: resp.razorpay_order_id, payment_id: resp.razorpay_payment_id, signature: resp.razorpay_signature,
-              template: t.slug, data: diff(), names: coupleNames()
-            });
-            const prevSaved = JSON.parse(localStorage.getItem(ORDER) || "null");
-            const order = { id: resp.razorpay_payment_id, amount: priceNum, demo: false, at: new Date().toISOString(), method: "Razorpay",
-              editKey: r.edit_key || (prevSaved && prevSaved.id === r.id && prevSaved.order && prevSaved.order.editKey) || "" };
-            const saved = { order, link: `${location.origin}/i/${r.id}`, short: true, id: r.id, template: t.slug, names: coupleNames() };
-            try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
-            btn.disabled = false; btn.innerHTML = label;
-            showDone(saved, "Payment successful. A receipt is on its way from Razorpay.");
-          } catch (e) { fail(e.message + " Your payment reference: " + resp.razorpay_payment_id); }
+        handler: resp => {
+          const paid = { order_id: resp.razorpay_order_id, payment_id: resp.razorpay_payment_id, signature: resp.razorpay_signature,
+            template: t.slug, data: diff(), names: coupleNames(), amount: priceNum };
+          // remember it first: if the connection drops now, the couple gets their link later without paying again
+          SIPaid.set(paid);
+          settle(paid);
         }
       });
       rzp.on("payment.failed", r => fail("Payment didn't go through" + (r && r.error && r.error.description ? ": " + r.error.description : "") + ". No money was taken. Please try again."));
@@ -602,6 +622,8 @@
   });
 
   $("pay-rzp").addEventListener("click", () => {
+    const done = pendingPaid();
+    if (done) return settle(done);
     if (PAYMENTS_LIVE) return livePay();
     dlg.querySelectorAll(".ck-amt").forEach(el => el.textContent = amount);
     dlg.querySelectorAll(".ck-step").forEach(x => x.hidden = x.dataset.s !== "pick");
