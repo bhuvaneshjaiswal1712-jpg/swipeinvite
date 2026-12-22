@@ -409,7 +409,7 @@
   }
 
   // ---- Guest's own name on the link (?guest=Sharma+Family) ----
-  const guestName = (P.get("guest") || "").replace(/[<>&"]/g, "").trim().slice(0, 40);
+  const guestName = (P.get("guest") || "").replace(/[<>"]/g, "").trim().slice(0, 40);
   if (guestName && slug === "kedarnath" && !location.hash) {
     // Kedarnath reads the guest's name from the #part of the link
     history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(guestName));
