@@ -3,7 +3,7 @@
    Signed in with Google: drafts and live invites from the account.
    Always: drafts and invites saved on this device.
    ========================================================= */
-(function () {
+(window.SIContent ? SIContent.ready : Promise.resolve()).then(function () {
   const $ = id => document.getElementById(id);
   const live = TEMPLATES.filter(x => !x.soon);
   const tplOf = slug => live.find(x => x.slug === slug);
@@ -110,4 +110,4 @@
   $("signout").addEventListener("click", async () => { await SIAuth.signOut(); location.reload(); });
   if (SIAuth.enabled) SIAuth.onChange(() => render());
   render();
-})();
+});

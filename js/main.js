@@ -151,7 +151,7 @@ function templateCard(t) {
   </article>`;
   }
   return `<article class="card reveal">
-    <a class="card-preview" href="template.html?t=${t.slug}" aria-label="${esc(t.name)} template details">${cover}<span class="live-badge">Live demo</span></a>
+    <a class="card-preview" href="template.html?t=${t.slug}" aria-label="${esc(t.name)} template details">${cover}<span class="live-badge">Live demo</span>${t.badge ? `<span class="soon-badge card-badge">${esc(t.badge)}</span>` : ""}</a>
     <div class="card-body">
       <div class="card-meta"><h3><a href="template.html?t=${t.slug}">${esc(t.name)}</a></h3><span class="price">${esc(t.price)}</span></div>
       <p class="card-plan">${t.pages} animated pages · all included</p>
@@ -351,15 +351,53 @@ function renderTabbar() {
   document.body.classList.add("has-tabbar");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => (window.SIContent ? SIContent.ready : Promise.resolve()).then(() => {
   renderHeader();
   renderTabbar();
   renderFooter();
+  applySiteExtras();
   initHome();
   initTemplates();
   initDetail();
   initReveal();
-});
+}));
+
+/* ---- Things the team sets in the Site editor ---- */
+function applySiteExtras() {
+  const S = typeof SITE !== "undefined" ? SITE : {};
+  // contact page: number and email from the editor
+  const wn = document.getElementById("c-wa-num");
+  if (wn) wn.textContent = "+" + WHATSAPP_NUMBER.replace(/^(\d{2})(\d{5})(\d+)$/, "$1 $2 $3");
+  const cm = document.getElementById("c-mail");
+  if (cm) { cm.href = "mailto:" + CONTACT_EMAIL; const b = cm.querySelector("b"); if (b) b.textContent = CONTACT_EMAIL; }
+  // prices written in page text
+  document.querySelectorAll("[data-price-text]").forEach(el => { el.textContent = PRICE; });
+  document.querySelectorAll("[data-free-edits]").forEach(el => { el.textContent = FREE_EDITS; });
+  // announcement banner on top of every page
+  const b = S.banner || {};
+  if (b.on && b.text && !document.querySelector(".si-banner")) {
+    const d = document.createElement(b.link ? "a" : "div");
+    d.className = "si-banner";
+    d.textContent = b.text;
+    if (b.link) { d.href = b.link; if (/^https?:/.test(b.link)) { d.target = "_blank"; d.rel = "noopener"; } }
+    document.body.prepend(d);
+  }
+  // orders paused: a clear notice on the pages where people buy
+  if (S.paused && /templates|template|details|index|^$/.test((location.pathname.split("/").pop() || "").replace(".html", ""))) {
+    if (!document.querySelector(".si-paused")) {
+      const p = document.createElement("div");
+      p.className = "si-paused"; p.setAttribute("role", "status");
+      p.textContent = S.paused_msg || "New orders are paused for a short while. Please check back soon or message us on WhatsApp.";
+      const main = document.querySelector("main") || document.body;
+      main.prepend(p);
+    }
+  }
+  // FAQ written by the team
+  const faq = document.querySelector("#faq .faq");
+  if (faq && Array.isArray(S.faq) && S.faq.filter(x => x && x.q).length) {
+    faq.innerHTML = S.faq.filter(x => x && x.q).map(x => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a || "").replace(/\n/g, "<br>")}</p></details>`).join("");
+  }
+}
 
 
 /* ---- Personal guest links (My invites and the "your invite is live" screen) ----

@@ -3,7 +3,7 @@
    Sign in with Google; only emails in the Supabase "admins" list
    get data back (the database checks this, not this page).
    ========================================================= */
-(function () {
+(window.SIContent ? SIContent.ready : Promise.resolve()).then(function () {
   const $ = id => document.getElementById(id);
   const show = (id, on = true) => { $(id).hidden = !on; };
   const tplName = slug => (TEMPLATES.find(t => t.slug === slug) || { name: slug }).name;
@@ -236,4 +236,4 @@
   $("refresh").addEventListener("click", load);
   if (SIAuth.enabled) SIAuth.onChange(() => start());
   start();
-})();
+});

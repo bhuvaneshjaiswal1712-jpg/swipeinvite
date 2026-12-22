@@ -7,16 +7,16 @@
 // ---- Your plans and prices (change these) ----
 // A template's plan is set by how many pages it has:
 // One simple price: every design, every feature, one wedding.
-const PRICE = "₹2,799";
-const PRICE_NUM = 2799;
+let PRICE = "₹2,799";
+let PRICE_NUM = 2799;
 const PLANS = { all: { name: "SwipeInvite", pages: "All pages", price: PRICE } };   // kept so older code still works
 const planFor = () => "all";
 
 // ---- WhatsApp number for orders and "Talk to us" (country code, no + or spaces) ----
-const WHATSAPP_NUMBER = "918619038319";
+let WHATSAPP_NUMBER = "918619038319";
 
 // ---- Social links (footer) ----
-const INSTAGRAM_URL = "https://instagram.com/";
+let INSTAGRAM_URL = "https://instagram.com/";
 
 // ---- Couple names that rotate on the home page hero phone ----
 const HERO_COUPLES = [["Ananya", "Arjun"], ["Meera", "Kabir"], ["Isha", "Rohan"], ["Zoya", "Aman"]];
@@ -206,10 +206,10 @@ function prettyDate(iso, opts) {
   return d.toLocaleDateString("en-IN", opts || { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, " · ");
 }
 // Business email shown on the contact page and receipts
-const CONTACT_EMAIL = "hello@swipeinvite.in";
+let CONTACT_EMAIL = "hello@swipeinvite.in";
 // Free changes after an invite goes live (one change = one press of "Update my link").
 // The database enforces this (edit-limit.sql); the team can add more from the dashboard.
-const FREE_EDITS = 3;
+let FREE_EDITS = 3;
 function waLink(text, number = WHATSAPP_NUMBER) {
   // until the real WhatsApp number is filled in above, "talk to us" links go to the contact page
   if (number && /X/i.test(number)) return "/contact.html";
@@ -232,4 +232,56 @@ const GOOGLE_SIGNIN = true;
 // razorpay-order / razorpay-verify functions are deployed with your keys (see README).
 const PAYMENTS_LIVE = true;
 const DEMO_PAYMENT = !PAYMENTS_LIVE;
-const DEMO_PRICE = PRICE_NUM;
+let DEMO_PRICE = PRICE_NUM;
+
+
+/* =========================================================
+   Site editor (Team dashboard → Edit site)
+   The team's changes live in Supabase (table site_content, key "site").
+   Every page waits for them (at most 1.5 s, then uses the last copy it saw),
+   so price, contact details, banner, pause switch, designs and FAQ can be
+   changed without touching the code. The defaults above are used when
+   nothing has been changed.
+   ========================================================= */
+const SITE_DEFAULTS = { price: PRICE_NUM, whatsapp: WHATSAPP_NUMBER, email: CONTACT_EMAIL, instagram: "", free_edits: FREE_EDITS };
+const BASE_TEMPLATES = TEMPLATES.map(t => ({ ...t }));
+let SITE = { ...SITE_DEFAULTS };
+const inrText = n => "₹" + Number(n).toLocaleString("en-IN");
+function applySite(c) {
+  c = c && typeof c === "object" ? c : {};
+  SITE = { ...SITE_DEFAULTS, ...c };
+  const n = Math.round(Number(SITE.price));
+  if (n >= 1 && n <= 100000) { PRICE_NUM = n; PRICE = inrText(n); DEMO_PRICE = n; }
+  if (/^\d{10,13}$/.test(String(SITE.whatsapp || ""))) WHATSAPP_NUMBER = String(SITE.whatsapp);
+  if (/@/.test(SITE.email || "")) CONTACT_EMAIL = SITE.email;
+  INSTAGRAM_URL = SITE.instagram ? (/^https?:/.test(SITE.instagram) ? SITE.instagram : "https://instagram.com/" + String(SITE.instagram).replace(/^@/, "")) : "https://instagram.com/";
+  if (/^\d{1,2}$/.test(String(SITE.free_edits))) FREE_EDITS = Number(SITE.free_edits);
+  PLANS.all.price = PRICE;
+  // designs: hide, rename, re-describe, relabel and reorder
+  const tc = SITE.templates || {};
+  const list = BASE_TEMPLATES.map((t, i) => {
+    const o = tc[t.slug] || {};
+    const x = { ...t, price: PRICE, plan: "all", _order: Number.isFinite(+o.order) ? +o.order : i };
+    ["name", "blurb", "opening", "style", "region", "badge"].forEach(k => { if (typeof o[k] === "string" && o[k].trim()) x[k] = o[k].trim(); });
+    x.hidden = !!o.hidden;
+    return x;
+  }).filter(t => !t.hidden).sort((a, b) => a._order - b._order);
+  TEMPLATES.length = 0; list.forEach(t => TEMPLATES.push(t));
+}
+window.SIContent = (function () {
+  const KEY = "si-site-v1";
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  const ready = new Promise(resolve => {
+    let done = false;
+    const finish = c => { if (done) return; done = true; try { applySite(c); } catch (e) { console.warn("site settings", e); } resolve(SITE); };
+    setTimeout(() => finish(cached), 1500);
+    try {
+      fetch(`${SUPABASE_URL}/rest/v1/site_content?key=eq.site&select=value`, { headers: { apikey: SUPABASE_ANON_KEY }, cache: "no-store" })
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(rows => { const c = rows && rows[0] ? rows[0].value : null; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} finish(c); })
+        .catch(() => finish(cached));
+    } catch (e) { finish(cached); }
+  });
+  return { ready, get site() { return SITE; }, defaults: SITE_DEFAULTS, baseTemplates: BASE_TEMPLATES };
+})();

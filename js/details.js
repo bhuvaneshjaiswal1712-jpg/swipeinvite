@@ -5,7 +5,7 @@
    A live preview of the couple's own invite updates as they type.
    The last step takes payment (demo for now) and publishes their link.
    ========================================================= */
-(function () {
+(window.SIContent ? SIContent.ready : Promise.resolve()).then(function () {
   const t = findShowcase(new URLSearchParams(location.search).get("t"));
   const form = TEMPLATE_FORMS[t.slug];
   const $ = id => document.getElementById(id);
@@ -266,7 +266,7 @@
           <p class="error" id="pay-err" role="alert" hidden></p>
           <div class="team-free" id="team-free" hidden>
             <button class="btn btn--outline" type="button" id="pay-team">Create free (team)</button>
-            <p class="note">Only you see this, because you're signed in with a SwipeInvite admin account. Customers see the normal ₹2,799 payment.</p>
+            <p class="note">Only you see this, because you're signed in with a SwipeInvite admin account. Customers see the normal ${PRICE} payment.</p>
           </div>
         </div>
         <div class="pay-panel" data-panel="upi" hidden>
@@ -549,6 +549,7 @@
   async function livePay() {
     const btn = $("pay-rzp"), err = $("pay-err"), label = btn.innerHTML;
     const fail = m => { err.textContent = m; err.hidden = false; btn.disabled = false; btn.innerHTML = label; };
+    if (SITE.paused) { err.textContent = SITE.paused_msg || "New orders are paused for a short while. Please check back soon or message us on WhatsApp."; err.hidden = false; return; }
     err.hidden = true; btn.disabled = true; btn.textContent = "Opening secure checkout…";
     try {
       await loadRzp();
@@ -728,4 +729,4 @@
   // open on the page asked for (from "My invites"), else Quick start
   const startAt = parseInt(new URLSearchParams(location.search).get("step"), 10);
   go(startAt > 0 ? startAt : 1, false);
-})();
+});
