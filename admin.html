@@ -65,7 +65,10 @@
           <p class="eyebrow">Overview</p>
           <h1>Hello, <em id="adm-first"></em></h1>
         </div>
-        <button class="btn btn--outline btn--sm" type="button" id="refresh">Refresh</button>
+        <div class="adm-head-btns">
+          <button class="btn btn--primary btn--sm" type="button" id="open-editor">Edit site</button>
+          <button class="btn btn--outline btn--sm" type="button" id="refresh">Refresh</button>
+        </div>
       </div>
 
       <div class="adm-stats">
@@ -92,6 +95,17 @@
       <p class="adm-empty" id="empty" hidden>Nothing here yet.</p>
     </section>
 
+    <!-- site editor (admins only; the database refuses anyone else) -->
+    <section id="editor" class="ed" hidden>
+      <div class="ed-bar">
+        <button class="btn btn--outline btn--sm" type="button" id="ed-back">← Dashboard</button>
+        <div class="ed-bar-mid"><b>Edit site</b><small id="ed-status"></small></div>
+        <button class="btn btn--primary btn--sm" type="button" id="ed-save" disabled>Save changes</button>
+      </div>
+      <p class="ed-intro">Changes go live on swipeinvite.in as soon as you press <b>Save changes</b>. Every save is kept in History, so you can always go back.</p>
+      <div id="ed-body"></div>
+    </section>
+
     <p class="adm-msg" id="msg" hidden></p>
   </main>
 
@@ -109,5 +123,6 @@
   <script src="js/auth.js"></script>
   <script src="js/lz-string.min.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/admin-editor.js"></script>
 </body>
 </html>
