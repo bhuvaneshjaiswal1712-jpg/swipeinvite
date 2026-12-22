@@ -62,6 +62,14 @@ window.SIStore = (function () {
     throw new Error("Could not create a link, please try again");
   }
 
+  // Team only: a free invite (the database refuses anyone not on the admins list)
+  async function teamCreate(template, data, names) {
+    const r = await api("rpc/admin_create_invite", { method: "POST", body: JSON.stringify({ p_template: template, p_data: data, p_names: names || "" }) });
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 401 ? "Only the SwipeInvite team can do this." : "Couldn't create the invite (" + r.status + ")");
+    const id = await r.json();
+    return { link: `${location.origin}/i/${id}`, short: true, id };
+  }
+
   // Razorpay (real payments): the order is made and checked on the server, never in the browser
   const fn = (name, body) => fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: "POST", headers: head(), body: JSON.stringify(body) })
     .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Payment problem (" + r.status + ")"); return j; });
@@ -156,5 +164,5 @@ window.SIStore = (function () {
     return `${SUPABASE_URL}/storage/v1/object/public/photos/${path}`;
   }
 
-  return { online, publish, load, createOrder, verifyPayment, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
+  return { online, publish, load, teamCreate, createOrder, verifyPayment, getDraft, saveDraft, myDrafts, myInvites, myStats, uploadSong, uploadPhoto };
 })();

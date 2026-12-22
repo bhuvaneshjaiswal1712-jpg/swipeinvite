@@ -264,6 +264,10 @@
           <p class="note">Secure checkout by Razorpay: Google Pay, PhonePe, Paytm, any UPI app, card, netbanking or wallet.</p>
           <button class="btn btn--primary" type="button" id="pay-rzp">Pay <span class="amt"></span></button>
           <p class="error" id="pay-err" role="alert" hidden></p>
+          <div class="team-free" id="team-free" hidden>
+            <button class="btn btn--outline" type="button" id="pay-team">Create free (team)</button>
+            <p class="note">Only you see this, because you're signed in with a SwipeInvite admin account. Customers see the normal ₹2,799 payment.</p>
+          </div>
         </div>
         <div class="pay-panel" data-panel="upi" hidden>
           <div class="upi-box">
@@ -281,7 +285,7 @@
         <p class="note pay-help">Questions before paying? <a href="${waLink(`Hi SwipeInvite! I have a question about the ${t.name} invite.`)}" target="_blank" rel="noopener">Chat with us on WhatsApp</a></p>
       </section>
       <section class="done" id="done" hidden aria-live="polite">
-        <p class="label">Payment received${DEMO_PAYMENT ? " (demo)" : ""}</p>
+        <p class="label" id="done-label">Payment received${DEMO_PAYMENT ? " (demo)" : ""}</p>
         <h3>Your invite is live</h3>
         <p class="sub">Share this link with your guests on WhatsApp. It opens your ${esc(t.name)} invite on any phone.</p>
         <div class="link-row"><input id="final-link" readonly aria-label="Your invite link"><button class="btn btn--outline btn--sm" type="button" id="copy-link">Copy</button></div>
@@ -298,7 +302,7 @@
             <p class="note" role="status"></p>
           </div>
         </details>
-        <p class="note">Order <b id="order-id"></b>. Want to change something? Edit any page, then press <b>Update my link</b> here. You get <b>${FREE_EDITS} free changes</b>: fix everything you need in one go, because each press counts as one. <span id="edits-left"></span></p>
+        <p class="note">Order <b id="order-id"></b>. Want to change something? Edit any page, then press <b>Update my link</b> here. <span id="edits-rule">You get <b>${FREE_EDITS} free changes</b>: fix everything you need in one go, because each press counts as one. </span><span id="edits-left"></span></p>
         <button class="btn btn--outline btn--sm" type="button" id="republish">Update my link</button>
       </section>
     </fieldset>`;
@@ -580,6 +584,22 @@
     } catch (e) { fail(e.message); }
   }
 
+  // Team only: free invite button, shown after the database confirms this account is an admin
+  const teamCheck = async () => { const box = $("team-free"); if (box) box.hidden = !(window.SIAuth && SIAuth.enabled && await SIAuth.isAdmin()); };
+  if (window.SIAuth && SIAuth.enabled) { SIAuth.ready.then(teamCheck); SIAuth.onChange(teamCheck); }
+  $("pay-team").addEventListener("click", async () => {
+    const b = $("pay-team"), err = $("pay-err"), label = b.textContent;
+    err.hidden = true; b.disabled = true; b.textContent = "Creating…";
+    try {
+      const res = await SIStore.teamCreate(t.slug, diff(), coupleNames());
+      const order = { id: "TEAM-" + Date.now().toString(36).toUpperCase().slice(-6), amount: 0, demo: false, team: true, at: new Date().toISOString(), method: "Team (free)" };
+      const saved = { order, link: res.link, short: true, id: res.id, template: t.slug, names: coupleNames() };
+      try { localStorage.setItem(ORDER, JSON.stringify(saved)); } catch (e) {}
+      showDone(saved, "Free team invite created. It doesn't count as revenue.");
+    } catch (e) { err.textContent = e.message; err.hidden = false; }
+    finally { b.disabled = false; b.textContent = label; }
+  });
+
   $("pay-rzp").addEventListener("click", () => {
     if (PAYMENTS_LIVE) return livePay();
     dlg.querySelectorAll(".ck-amt").forEach(el => el.textContent = amount);
@@ -656,7 +676,10 @@
     const gm = $("done-guest");
     if (gm) { gm.dataset.link = saved.link; window.SIGuestLinks && SIGuestLinks.refresh(); }
     $("link-note").textContent = msg || "";
-    showLeft(saved.editsLeft);
+    const team = !!(saved.order && saved.order.team);
+    showLeft(team ? null : saved.editsLeft);
+    $("done-label").textContent = team ? "Team invite (free)" : "Payment received" + (DEMO_PAYMENT ? " (demo)" : "");
+    $("edits-rule").hidden = team;
     $("done").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
   }
   $("copy-link").addEventListener("click", async () => {
@@ -669,7 +692,7 @@
     try { await publish(saved.order); } catch (e) { $("republish").textContent = "Update my link"; return; }
     $("republish").textContent = "Update my link";
     const now = JSON.parse(localStorage.getItem(ORDER) || "null");
-    const left = now && now.editsLeft != null ? ` ${now.editsLeft} of ${FREE_EDITS} free changes left.` : "";
+    const left = now && now.editsLeft != null && !(now.order && now.order.team) ? ` ${now.editsLeft} of ${FREE_EDITS} free changes left.` : "";
     $("link-note").textContent = (now && now.short ? "Updated. Your guests will see the changes on the same link." : "Updated. Share this new link with your guests.") + left;
   });
   // already paid on this device? show the link instead of payment

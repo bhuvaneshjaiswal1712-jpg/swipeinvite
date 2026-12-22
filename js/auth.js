@@ -55,6 +55,19 @@ window.SIAuth = (function () {
       const { error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw new Error(/invalid/i.test(error.message) ? "Wrong email or password." : error.message);
     },
+    // Is the signed-in person on the SwipeInvite team (admins list)? The database decides.
+    async isAdmin() {
+      await ready;
+      if (!user || !token) return false;
+      const key = "si-admin-" + user.id;
+      try { const c = sessionStorage.getItem(key); if (c !== null) return c === "1"; } catch (e) {}
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_admin`, { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: "{}" });
+        const ok = r.ok && (await r.json()) === true;
+        try { sessionStorage.setItem(key, ok ? "1" : "0"); } catch (e) {}
+        return ok;
+      } catch (e) { return false; }
+    },
     async signOut() { await ready; if (client) await client.auth.signOut(); }
   };
 })();

@@ -32,6 +32,7 @@ function renderHeader() {
           <button class="nav-user-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="acc-ic is-user" aria-hidden="true"></span><span class="nu-first"></span><svg class="nu-car" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="nav-user-menu" role="menu">
             <div class="nu-who"><span class="acc-ic is-user" aria-hidden="true"></span><p><b class="nu-name"></b><small class="nu-mail"></small></p></div>
+            <a class="nu-dash" href="admin.html" role="menuitem" hidden>Team dashboard</a>
             <button class="nu-out" type="button" role="menuitem" data-signout>Sign out</button>
           </div>
         </div>
@@ -69,6 +70,10 @@ function renderHeader() {
       box.querySelector(".nu-name").textContent = full;
       box.querySelector(".nu-mail").textContent = u.email || "";
       box.querySelectorAll(".acc-ic").forEach(ic => { if (pic) { ic.style.backgroundImage = `url("${pic}")`; ic.textContent = ""; } else ic.textContent = (full[0] || "").toUpperCase(); });
+      // the dashboard link only appears for admin accounts (checked by the database)
+      const dash = box.querySelector(".nu-dash");
+      dash.hidden = true;
+      SIAuth.isAdmin().then(ok => { dash.hidden = !ok; });
     };
     login.hidden = true; // avoid a flash before we know
     SIAuth.onChange(paint); SIAuth.ready.then(paint);
@@ -99,7 +104,7 @@ function renderFooter() {
       </div>
       <div class="footer-bottom">
         <span>© ${new Date().getFullYear()} SwipeInvite. All rights reserved.</span>
-        <span class="footer-legal"><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="terms.html#refunds">Refunds</a><a href="admin.html" rel="nofollow">Team login</a></span>
+        <span class="footer-legal"><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="terms.html#refunds">Refunds</a></span>
       </div>
     </div>`;
 }

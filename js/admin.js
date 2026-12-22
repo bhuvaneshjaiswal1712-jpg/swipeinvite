@@ -68,7 +68,7 @@
     return `<article class="adm-row">
       ${thumb(r.template)}
       <div class="adm-info">
-        <div class="adm-line1"><b>${esc(names(r.data) || "Unnamed invite")}</b><span class="adm-pill adm-pill--live">Live</span>${p.demo ? '<span class="adm-pill">Demo pay</span>' : ""}</div>
+        <div class="adm-line1"><b>${esc(names(r.data) || "Unnamed invite")}</b><span class="adm-pill adm-pill--live">Live</span>${p.demo ? '<span class="adm-pill">Demo pay</span>' : ""}${p.team ? '<span class="adm-pill">Team (free)</span>' : ""}</div>
         <p class="adm-sub">${esc(tplName(r.template))} · <span class="adm-link">/i/${esc(r.id)}</span></p>
         <p class="adm-sub">${who(r)}</p>
         <p class="adm-sub">${p.amount ? inr(p.amount) + " · " : ""}${esc(p.method || "")}${p.payment_id || p.id ? " · " + esc(p.payment_id || p.id) : ""} · ${when(r.created_at)}${r.updated_at && r.updated_at !== r.created_at ? " · edited " + ago(r.updated_at) : ""}</p>
@@ -132,9 +132,9 @@
     $("s-pay-sub").textContent = `${real.length} payment${real.length === 1 ? "" : "s"}${today.length ? ` · ${today.length} today` : ""}`;
     $("s-month").textContent = inr(sum(month));
     $("s-month-sub").textContent = `${month.length} order${month.length === 1 ? "" : "s"} in ${now.toLocaleDateString("en-IN", { month: "long" })}`;
-    const demo = db.invites.filter(r => r.payment && r.payment.demo).length;
+    const demo = db.invites.filter(r => r.payment && r.payment.demo).length, team = db.invites.filter(r => r.payment && r.payment.team).length;
     $("s-live").textContent = db.invites.length;
-    $("s-live-sub").textContent = demo ? `${demo} from demo checkout` : "";
+    $("s-live-sub").textContent = [demo ? `${demo} from demo checkout` : "", team ? `${team} free team` : ""].filter(Boolean).join(" · ");
     const v = Object.values(stat);
     $("s-views").textContent = v.reduce((t, x) => t + x.views, 0).toLocaleString("en-IN");
     $("s-rsvps").textContent = v.reduce((t, x) => t + x.rsvps, 0) + " RSVPs";
