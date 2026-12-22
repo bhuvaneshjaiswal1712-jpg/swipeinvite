@@ -93,6 +93,12 @@ function renderFooter() {
           <a class="brand" href="index.html" aria-label="SwipeInvite home">${BRAND.replace('decoding="async"', 'loading="lazy" decoding="async"')}</a>
           <p class="footer-tag">One link. Every celebration.</p>
         </div>
+        ${SUPPORT_PHONE ? `<div class="footer-support">
+          <p class="footer-support-label">Support</p>
+          <p class="footer-support-name">${esc(SUPPORT_NAME || "SwipeInvite support")}</p>
+          <p class="footer-support-links"><a href="tel:+${esc(SUPPORT_PHONE)}">${esc(prettyPhone(SUPPORT_PHONE))}</a><a href="${waLink("Hi " + (SUPPORT_NAME || "SwipeInvite") + ", I need help with my invite.", SUPPORT_PHONE)}" target="_blank" rel="noopener">WhatsApp</a></p>
+          <p class="footer-support-links"><a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></p>
+        </div>` : ""}
         <nav class="footer-links" aria-label="Footer">
           <a href="templates.html">Templates</a>
           <a href="index.html#how">How it works</a>
@@ -368,6 +374,8 @@ function applySiteExtras() {
   // contact page: number and email from the editor
   const wn = document.getElementById("c-wa-num");
   if (wn) wn.textContent = "+" + WHATSAPP_NUMBER.replace(/^(\d{2})(\d{5})(\d+)$/, "$1 $2 $3");
+  const cs = document.getElementById("c-support");
+  if (cs) { cs.hidden = !SUPPORT_PHONE; cs.href = "tel:+" + SUPPORT_PHONE; document.getElementById("c-sup-num").textContent = prettyPhone(SUPPORT_PHONE); document.getElementById("c-sup-name").textContent = SUPPORT_NAME || "SwipeInvite"; }
   const cm = document.getElementById("c-mail");
   if (cm) { cm.href = "mailto:" + CONTACT_EMAIL; const b = cm.querySelector("b"); if (b) b.textContent = CONTACT_EMAIL; }
   // prices written in page text

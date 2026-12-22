@@ -47,6 +47,7 @@
       banner: { on: !!(v.banner && v.banner.on), text: (v.banner && v.banner.text) || "", link: (v.banner && v.banner.link) || "" },
       price: v.price || D.price, free_edits: v.free_edits ?? D.free_edits,
       whatsapp: v.whatsapp || D.whatsapp, email: v.email || D.email, instagram: v.instagram || "",
+      support_name: v.support_name ?? D.support_name, support_phone: v.support_phone || D.support_phone,
       templates: v.templates || {},
       faq: Array.isArray(v.faq) && v.faq.length ? v.faq : await builtInFaq()
     };
@@ -79,6 +80,8 @@
           ${field("Price for every design (₹)", inp("price", state.price, 'type="number" min="1" max="100000" step="1"'), "Changes the price on the whole site and at Razorpay checkout.")}
           ${field("Free changes after going live", inp("free_edits", state.free_edits, 'type="number" min="0" max="50" step="1"'), "For new invites from now on.")}
           ${field("WhatsApp number", inp("whatsapp", state.whatsapp, 'inputmode="numeric" placeholder="918619038319"'), "With 91, no + or spaces.")}
+          ${field("Support person (bottom of every page)", inp("support_name", state.support_name, 'placeholder="Arnav" maxlength="40"'))}
+          ${field("Support phone", inp("support_phone", state.support_phone, 'inputmode="numeric" placeholder="918619038315"'), "With 91, no + or spaces. Shown for calls and WhatsApp.")}
           ${field("Support email", inp("email", state.email, 'type="email"'))}
           ${field("Instagram", inp("instagram", state.instagram, 'placeholder="@swipeinvite"'), "Leave empty to hide the link.")}
         </div>
@@ -148,7 +151,9 @@
     const tpl = {};
     Object.entries(state.templates).forEach(([s, o]) => { if (o && Object.keys(o).length) tpl[s] = o; });
     if (!base.some(t => !(tpl[t.slug] && tpl[t.slug].hidden))) throw new Error("Keep at least one design visible.");
-    return { price, free_edits: fe, whatsapp: wa, email: state.email, instagram: state.instagram,
+    const sp = String(state.support_phone || "").replace(/\D/g, "");
+    if (sp && !/^\d{10,13}$/.test(sp)) throw new Error("Support phone should be like 918619038315.");
+    return { price, free_edits: fe, whatsapp: wa, email: state.email, instagram: state.instagram, support_name: state.support_name, support_phone: sp,
       paused: !!state.paused, paused_msg: state.paused_msg, banner: state.banner, templates: tpl, faq: state.faq };
   }
 

@@ -210,6 +210,10 @@ let CONTACT_EMAIL = "hello@swipeinvite.in";
 // Free changes after an invite goes live (one change = one press of "Update my link").
 // The database enforces this (edit-limit.sql); the team can add more from the dashboard.
 let FREE_EDITS = 3;
+// Support person shown at the bottom of every page and on the contact page
+let SUPPORT_NAME = "Arnav";
+let SUPPORT_PHONE = "918619038315";
+const prettyPhone = n => "+" + String(n).replace(/^(\d{2})(\d{5})(\d+)$/, "$1 $2 $3");
 function waLink(text, number = WHATSAPP_NUMBER) {
   // until the real WhatsApp number is filled in above, "talk to us" links go to the contact page
   if (number && /X/i.test(number)) return "/contact.html";
@@ -243,7 +247,7 @@ let DEMO_PRICE = PRICE_NUM;
    changed without touching the code. The defaults above are used when
    nothing has been changed.
    ========================================================= */
-const SITE_DEFAULTS = { price: PRICE_NUM, whatsapp: WHATSAPP_NUMBER, email: CONTACT_EMAIL, instagram: "", free_edits: FREE_EDITS };
+const SITE_DEFAULTS = { price: PRICE_NUM, whatsapp: WHATSAPP_NUMBER, email: CONTACT_EMAIL, instagram: "", free_edits: FREE_EDITS, support_name: SUPPORT_NAME, support_phone: SUPPORT_PHONE };
 const BASE_TEMPLATES = TEMPLATES.map(t => ({ ...t }));
 let SITE = { ...SITE_DEFAULTS };
 const inrText = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -256,6 +260,8 @@ function applySite(c) {
   if (/@/.test(SITE.email || "")) CONTACT_EMAIL = SITE.email;
   INSTAGRAM_URL = SITE.instagram ? (/^https?:/.test(SITE.instagram) ? SITE.instagram : "https://instagram.com/" + String(SITE.instagram).replace(/^@/, "")) : "https://instagram.com/";
   if (/^\d{1,2}$/.test(String(SITE.free_edits))) FREE_EDITS = Number(SITE.free_edits);
+  if (typeof SITE.support_name === "string") SUPPORT_NAME = SITE.support_name.trim().slice(0, 40);
+  if (/^\d{10,13}$/.test(String(SITE.support_phone || ""))) SUPPORT_PHONE = String(SITE.support_phone);
   PLANS.all.price = PRICE;
   // designs: hide, rename, re-describe, relabel and reorder
   const tc = SITE.templates || {};
