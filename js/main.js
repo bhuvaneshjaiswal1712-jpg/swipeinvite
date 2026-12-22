@@ -181,10 +181,36 @@ function initHome() {
     const caption = document.getElementById("gate-caption");
     const petals = document.getElementById("gate-petals");
     let timer;
+    // a different couple every time the doors open; each scene sets where its puppets stand
+    const COUPLES = [
+      { key: "rajasthani", label: "A Rajasthani wedding", bg: "assets/courtyard.webp", groom: "assets/puppet-groom.webp", bride: "assets/puppet-bride.webp", pos: {} },
+      { key: "punjabi", label: "A Punjabi wedding", pos: { "--p-top": "3%" } },
+      { key: "marathi", label: "A Marathi wedding", pos: { "--p-top": "3%" } },
+      { key: "south", label: "A South Indian wedding", pos: { "--p-top": "3%" } },
+      { key: "gujarati", label: "A Gujarati wedding", pos: { "--p-top": "3%" } },
+      { key: "christian", label: "A Christian wedding", pos: { "--p-top": "19%", "--p-w": "39%", "--p-gl": "15%", "--p-br": "14%", "--p-bt": "25%" } }
+    ].map(c => Object.assign({ bg: `assets/couples/${c.key}-bg.webp`, groom: `assets/couples/${c.key}-groom.webp`, bride: `assets/couples/${c.key}-bride.webp` }, c));
+    const imgBg = gate.querySelector(".gate-courtyard"), imgG = gate.querySelector(".puppet--groom img"), imgB = gate.querySelector(".puppet--bride img");
+    const store = { get() { try { return parseInt(localStorage.getItem("si-couple"), 10) || 0; } catch (e) { return 0; } }, set(v) { try { localStorage.setItem("si-couple", v); } catch (e) {} } };
+    let cur = store.get() % COUPLES.length, pending = null, swapT;
+    const preload = c => [c.bg, c.groom, c.bride].forEach(s => { const i = new Image(); i.src = s; });
+    const show = i => {
+      const c = COUPLES[i];
+      Object.keys({ "--p-top": 0, "--p-w": 0, "--p-gl": 0, "--p-br": 0, "--p-gt": 0, "--p-bt": 0 }).forEach(k => gate.style.removeProperty(k));
+      Object.entries(c.pos).forEach(([k, v]) => gate.style.setProperty(k, v));
+      if (imgBg && !imgBg.src.endsWith(c.bg)) imgBg.src = c.bg;
+      if (imgG && !imgG.src.endsWith(c.groom)) imgG.src = c.groom;
+      if (imgB && !imgB.src.endsWith(c.bride)) imgB.src = c.bride;
+      cur = i;
+    };
+    if (cur) show(cur);
     const open = () => {
       if (gate.classList.contains("is-open")) return;
+      clearTimeout(swapT); if (pending !== null) { show(pending); pending = null; }
       gate.classList.add("is-open");
-      caption.textContent = "That's how your guests will feel.";
+      const next = (cur + 1) % COUPLES.length;
+      store.set(next); preload(COUPLES[next]);
+      caption.innerHTML = `<span class="gc-who">${COUPLES[cur].label}</span>That's how your guests will feel.`;
       replay.hidden = false;
       if (!reduceMotion()) {
         petals.innerHTML = Array.from({ length: 26 }, () => {
@@ -200,6 +226,9 @@ function initHome() {
       clearTimeout(timer);
       gate.classList.remove("is-open", "is-dancing");
       petals.innerHTML = "";
+      // swap to the next couple once the doors have shut, so nobody sees the change
+      pending = (cur + 1) % COUPLES.length;
+      swapT = setTimeout(() => { if (!gate.classList.contains("is-open") && pending !== null) { show(pending); pending = null; } }, reduceMotion() ? 0 : 1800);
       caption.textContent = "Your guests open a door, not a PDF.";
       replay.hidden = true;
       hint.focus({ preventScroll: true });
