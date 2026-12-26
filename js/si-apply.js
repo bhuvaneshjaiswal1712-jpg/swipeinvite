@@ -53,6 +53,7 @@
     if (document.body) addWm(); else document.addEventListener("DOMContentLoaded", addWm);
   }
 
+  if (!data && P.has("preview")) data = {};      // nothing typed yet: the design's own words, but colours and page jumps still work
   if (!form || !data) { window.SI = { config() {} }; return; }
 
   const D = siDefaults(slug);
@@ -454,7 +455,8 @@
           // side by side (bride | groom): each gets an equal share, not whatever its name pushes it to
           const pr = b.parentElement, pc = pr && getComputedStyle(pr);
           if (pc && pr.clientWidth && (/flex/.test(pc.display) ? !/column/.test(pc.flexDirection) : /grid/.test(pc.display) && pc.gridTemplateColumns.split(" ").length > 1)) {
-            const kids = [...pr.children].filter(k => k.offsetWidth > 60 && getComputedStyle(k).position !== "absolute").length;
+            // (full-width pages in a swipe track aren't columns)
+            const kids = [...pr.children].filter(k => k.offsetWidth > 60 && k.offsetWidth < pr.clientWidth * .9 && getComputedStyle(k).position !== "absolute").length;
             if (kids > 1) room = Math.min(room, pr.clientWidth / kids - 10);
           }
         }
@@ -535,11 +537,125 @@
     });
   }
 
+  // ---- Text colours the couple picked, page by page (keys c.<page>.h / .t / .s) ----
+  // h = headings and names, t = all other words, s = a glow or shadow that lifts words off the background
+  const ids = o => Object.fromEntries(Object.entries(o).map(([k, s]) => [k, [s]]));
+  const same_ = (...a) => ids(Object.fromEntries(a.map(x => [x, "#" + x])));
+  const nth = (sel, list) => Object.fromEntries(list.map((k, i) => [k, [sel, i]]));
+  const PAGES = {
+    udaipur: { ...ids({ opening: "#lake" }), ...same_("families", "haldi", "mehendi", "baraat", "pheras", "reception", "venue", "rsvp", "closing") },
+    rajput: ids({ envelope: "#env", hero: "#hero", families: "#fam", fest: "#fest", ceremony: "#cer", venue: "#venue", rsvp: "#rsvp", thanks: "#close" }),
+    vrindavan: { darshan: ["#intro"], ...nth("#track .scene", ["hero", "families", "mehendi", "haldi", "sangeet", "shaadi", "venue", "rsvp", "closing"]) },
+    kedarnath: { doors: ["#gate"], ...same_("hero", "bless", "knot", "events", "vows", "yatra", "note", "know", "rsvp", "stars", "night") },
+    kerala: { doors: ["#gate"], ...same_("hero", "bless", "couple", "events", "route", "note", "know", "rsvp", "count") },
+    cathedral: { ...ids({ doors: "#open", hero: "#p-hero", bless: "#p-bless", couple: "#p-couple" }), ...nth(".pn.ev", ["ev0", "ev1", "ev2"]), ...ids({ venue: "#p-venue", rsvp: "#p-rsvp", close: "#p-close" }) },
+    "cathedral-premium": ids(Object.fromEntries(["doors", "hero", "bless", "couple", "ev0", "ev1", "ev2", "venue", "rsvp", "close"].map((k, i) => [k, `.cap[data-c="${i}"]`]))),
+    pichola: ids({ opening: "#open", hero: "#hero", families: "#fam", events: "#events", venue: "#venue", rsvp: "#rsvp", closing: "#close" }),
+    jaipur: { jaali: ["#intro"], ...nth("#app section.sc", ["hero", "families", "ev0", "ev1", "ev2", "ev3", "rsvp", "closing"]) },
+    sheeshmahal: { ...ids({ curtain: "#open", families: "#fam" }), ...same_("hero", "bless", "count", "couple", "events", "gallery", "venue", "rsvp", "closing") },
+    resham: { ...ids({ hoop: "#op", events: "#events1,#events2" }), ...same_("hero", "families", "couple", "countdown", "venue", "rsvp", "closing") }
+  }[slug] || {};
+  const pageEls = id => { const p = PAGES[id]; if (!p) return []; const all = [...document.querySelectorAll(p[0])]; return p[1] == null ? all : all.slice(p[1], p[1] + 1); };
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const recolour = (() => {
+    let picks = {}, sheet, seenEl = new WeakMap(), queued = false;
+    const lumOf = s => { const m = String(s).match(/[\d.]+/g); return m && m.length > 2 ? (.299 * m[0] + .587 * m[1] + .114 * m[2]) / 255 : .5; };
+    const hexLum = h => lumOf([1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(","));
+    // buttons and hint pills keep the design's own colours, so they always stay readable
+    const skip = p => p.closest(".hint,.pill,.chip,.swipe,.skip,.ophint,.chips,.si-wm,select,textarea,script,style") || (b => b && !b.matches(".card,.ev,.sun"))(p.closest("button,a"));
+    function role(p, page) {
+      if (seenEl.has(p)) return seenEl.get(p);
+      const cs = getComputedStyle(p), W = Math.min(page.clientWidth || innerWidth, 480);
+      let size = parseFloat(cs.fontSize);
+      // sizes that grow with the screen are judged as if on a 390px phone, so every phone agrees
+      if (slug !== "kedarnath" && Math.abs(size - Math.round(size)) > .02) size *= 390 / W;
+      let clip = false; for (let e = p; e && e !== page; e = e.parentElement) { const c = getComputedStyle(e); if ((c.webkitBackgroundClip || c.backgroundClip) === "text") { clip = e; break; } }
+      const r = { h: size >= 19.9 || !!p.closest("h1,h2,h3"), clip, lum: clip ? .62 : lumOf(cs.color) };
+      seenEl.set(p, r); return r;
+    }
+    // small button-like plates (seg buttons, "tap here" pills) keep their own words' colour
+    function plate(p, page) {
+      for (let e = p; e && e !== page; e = e.parentElement) {
+        if (!e.offsetHeight) continue;
+        if (e.offsetHeight > 63) return false;
+        const c = getComputedStyle(e), m = c.backgroundColor.match(/[\d.]+/g) || [];
+        if (parseFloat(c.borderTopLeftRadius) >= 8 && (m.length < 4 || +m[3] > .25)) return true;
+      }
+      return false;
+    }
+    function stamp() {
+      queued = false;
+      Object.keys(picks).forEach(id => pageEls(id).forEach(page => {
+        const w = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), foil = [];
+        for (let n; (n = w.nextNode());) {
+          const p = n.parentElement;
+          if (!n.nodeValue.trim() || p.dataset.sic || skip(p)) continue;
+          const r = role(p, page);
+          if (!r.h && plate(p, page)) continue;
+          p.dataset.sic = id + (r.h ? ".h" : ".t");
+          p.dataset.sil = r.lum > .5 ? "l" : "d";
+          if (r.clip) { p.dataset.sig = r.clip === p ? "own" : "in"; foil.push(p); }
+        }
+        // gold foil: the words around it tell whether this page is light or dark
+        const dark = page.querySelectorAll("[data-sil=d]:not([data-sig])").length, light = page.querySelectorAll("[data-sil=l]:not([data-sig])").length;
+        foil.forEach(p => { p.dataset.sil = dark > light ? "d" : "l"; });
+      }));
+    }
+    const glow = (light, strong) => { const c = a => light ? `rgba(20,8,6,${a})` : `rgba(255,250,238,${a})`;
+      return strong ? [`0 0 .12em ${c(.95)}`, `0 0 .3em ${c(.9)}`, `0 0 .7em ${c(.8)}`, `0 1px 2px ${c(.9)}`] : [`0 0 .35em ${c(.7)}`, `0 1px 2px ${c(.55)}`]; };
+    function rules() {
+      let out = "";
+      Object.entries(picks).forEach(([id, c]) => ["h", "t"].forEach(k => {
+        const sel = `[data-sic="${id}.${k}"]`, col = c[k];
+        if (col) out += `${sel}{color:${col}!important;-webkit-text-fill-color:${col}!important}${sel}[data-sig=own]{background-image:none!important}text${sel},tspan${sel}{fill:${col}!important}`;
+        if (c.s) ["l", "d"].forEach(l => {
+          const light = col ? hexLum(col) > .5 : l === "l", g = glow(light, c.s === "strong"), me = `${sel}[data-sil=${l}]`;
+          // gold-foil words are see-through, so a text shadow would show through them: use a filter instead
+          out += col ? `${me}{text-shadow:${g.join(",")}!important}` : `${me}:not([data-sig]){text-shadow:${g.join(",")}!important}${me}[data-sig=own]{filter:${l === "l"
+            ? `drop-shadow(0 1px 1px rgba(20,8,6,${c.s === "strong" ? .95 : .7})) drop-shadow(0 0 ${c.s === "strong" ? 5 : 3}px rgba(20,8,6,${c.s === "strong" ? .8 : .5}))`
+            : `drop-shadow(0 0 ${c.s === "strong" ? ".6px" : ".5px"} rgba(58,22,8,${c.s === "strong" ? 1 : .7}))${c.s === "strong" ? " drop-shadow(0 1px 1px rgba(58,22,8,.55))" : ""}`}!important}`;
+        });
+      }));
+      return out;
+    }
+    const later = () => { if (!queued) { queued = true; requestAnimationFrame(stamp); } };
+    let watching = false;
+    return src => {
+      picks = {};
+      Object.keys(PAGES).forEach(id => {
+        const g = k => src[`c.${id}.${k}`], h = HEX.test(g("h")) ? g("h") : "", t = HEX.test(g("t")) ? g("t") : "", s = /^(soft|strong)$/.test(g("s")) ? g("s") : "";
+        if (h || t || s) picks[id] = { h, t, s };
+      });
+      const any = Object.keys(picks).length;
+      if (!any && !sheet) return;
+      if (!sheet) { sheet = document.createElement("style"); document.head.appendChild(sheet); }
+      stamp();                       // judge sizes and own colours before any new colour is applied
+      sheet.textContent = rules();
+      if (any && !watching) { watching = true; new MutationObserver(later).observe(document.body, { subtree: true, childList: true }); }
+    };
+  })();
+  window.SI.recolour = recolour;
+
+  // ---- Editing preview: open straight on the page being edited (?preview=1&show=<page>) ----
+  // Each design hands over SI.jump(i, el, scroll) from inside its own script.
+  function showPage(id) {
+    const i = form.layers.findIndex(L => L.id === id), el = pageEls(id)[0], root = document.documentElement;
+    if (i < 1 || !el || !SI.jump) return;
+    // scrolling designs: go to the page (f = how far into a tall page), and again as pictures load above it
+    const scroll = (f = 0) => [0, 120, 500, 1200].forEach(ms => setTimeout(() => {
+      root.classList.remove("locked"); root.style.scrollBehavior = "auto";
+      const r = el.getBoundingClientRect(), tall = r.height - innerHeight;
+      window.scrollTo(0, r.top + scrollY + (tall > 0 ? tall * f : 0));
+    }, ms));
+    try { SI.jump(i, id, scroll); } catch (e) { console.warn("SwipeInvite: preview could not jump to the page", e); }
+  }
+  if (P.has("preview") && P.get("show")) addEventListener("load", () => setTimeout(() => showPage(P.get("show")), 60));
+
   const css = document.createElement("style");
   css.textContent = ".sample,#sample,#samplenote{display:none!important}";
   document.head.appendChild(css);
   function start() {
-    notes(); walk(document.body);
+    notes(); walk(document.body); recolour(v);
     new MutationObserver(ms => ms.forEach(m => {
       if (m.type === "characterData") fixText(m.target);
       m.addedNodes && m.addedNodes.forEach(walk);

@@ -752,6 +752,7 @@
         if (f.type === "song") { d.musicUrl = ""; d.musicName = ""; d.musicStart = ""; }
       });
       (L.wording || []).forEach(([, text], n) => { d[`w.${L.id}.${n}`] = text; });
+      ["h", "t", "s"].forEach(k => { d[`c.${L.id}.${k}`] = ""; });     // text colours ("" = the design's own)
     });
     d.extraNotes = "";
     return d;

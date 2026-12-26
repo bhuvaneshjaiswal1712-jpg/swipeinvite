@@ -7,8 +7,8 @@
 // ---- Your plans and prices (change these) ----
 // A template's plan is set by how many pages it has:
 // One simple price: every design, every feature, one wedding.
-let PRICE = "₹2,799";
-let PRICE_NUM = 2799;
+let PRICE = "₹1,999";
+let PRICE_NUM = 1999;
 const PLANS = { all: { name: "SwipeInvite", pages: "All pages", price: PRICE } };   // kept so older code still works
 const planFor = () => "all";
 

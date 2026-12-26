@@ -33,13 +33,19 @@
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved) Object.keys(saved).forEach(k => { if (k in d) d[k] = saved[k]; });
   } catch (e) {}
+  let step = 1;
   // ---- live preview of their own invite ----
   const previewSrc = `invites/${t.slug}/?preview=1`;
   let pvTimer = 0;
+  // while a page is being edited, the preview opens on that page instead of starting from the opening
+  const pageOf = n => layers[n - 1] && !layers[n - 1].quick ? layers[n - 1].id : "";
+  const srcFor = id => previewSrc + (id ? "&show=" + id : "") + "&r=" + Date.now();
+  let pvPage = "";                                  // page shown in the full-screen preview ("" = from the start)
+  const frameSrc = f => srcFor(f.id === "pv-frame" ? pvPage : pageOf(step));
   function refreshPreview(now) {
     clearTimeout(pvTimer);
     pvTimer = setTimeout(() => {
-      document.querySelectorAll("iframe.live-frame").forEach(f => { if (f.offsetParent !== null || f.dataset.always) f.src = previewSrc + "&r=" + Date.now(); });
+      document.querySelectorAll("iframe.live-frame").forEach(f => { if (f.offsetParent !== null || f.dataset.always) f.src = frameSrc(f); });
       document.querySelectorAll(".pv-status").forEach(el => el.textContent = "Updated");
     }, now ? 0 : 1100);
     document.querySelectorAll(".pv-status").forEach(el => el.textContent = "Updating…");
@@ -47,15 +53,24 @@
   // ---- saving: this device always; the customer's account when signed in ----
   let cloudTimer = 0;
   function showSaved(text) { const el = $("save-state"); if (el) { el.textContent = text; el.classList.add("is-on"); } }
-  const save = () => {
+  const save = colourOnly => {
     try { localStorage.setItem(KEY, JSON.stringify(d)); localStorage.setItem(KEY + "-at", String(Date.now())); } catch (e) {}
     showSaved("Saved");
-    refreshPreview();
+    if (colourOnly === true) recolourPreview(); else refreshPreview();
     if (window.SIAuth && SIAuth.user) {
       clearTimeout(cloudTimer);
       cloudTimer = setTimeout(async () => { if (await SIStore.saveDraft(t.slug, diff())) showSaved("Saved to your account"); }, 1500);
     }
   };
+
+  // colours change in the open preview straight away, without reloading it
+  function recolourPreview() {
+    [$("live-frame"), $("pv-frame")].forEach(f => {
+      if (!f || !f.getAttribute("src")) return;
+      try { f.contentWindow.SI.recolour(d); } catch (e) { if (f.offsetParent !== null) f.src = frameSrc(f); }
+    });
+    document.querySelectorAll(".pv-status").forEach(el => el.textContent = "Updated");
+  }
 
   // ---- side card ----
   document.title = `Add your details: ${t.name} – SwipeInvite`;
@@ -220,6 +235,51 @@
     </details>`;
   }
 
+  // ---- text colours for one page: headings, other words, and a glow to lift them off the background ----
+  const COLOURS = [["#FFFFFF", "White"], ["#FFF3D6", "Cream"], ["#F2C75C", "Gold"], ["#9A6A14", "Dark gold"], ["#E8517E", "Pink"], ["#B3261E", "Red"], ["#6B1420", "Maroon"], ["#1F5B3A", "Green"], ["#1B2A5C", "Navy"], ["#1E1512", "Black"]];
+  const cKey = (id, k) => `c.${id}.${k}`;
+  const cName = v => (COLOURS.find(c => c[0].toLowerCase() === String(v).toLowerCase()) || [, String(v).toUpperCase()])[1];
+  const cChanged = id => ["h", "t", "s"].some(k => d[cKey(id, k)]);
+  function coloursInner(L) {
+    const row = (k, label) => {
+      const v = d[cKey(L.id, k)], own = v && !COLOURS.some(c => c[0].toLowerCase() === v.toLowerCase());
+      return `<div class="tc-row" role="group" aria-label="${label}"><p class="tc-label">${label}<small>${v ? cName(v) : "Design's own"}</small></p><div class="tc-dots">
+        <button type="button" class="tc-dot tc-auto${v ? "" : " is-on"}" data-col="${k}" data-val="" aria-pressed="${!v}" aria-label="Design's own colour" title="Design's own"></button>
+        ${COLOURS.map(([hex, name]) => { const on = v && v.toLowerCase() === hex.toLowerCase(); return `<button type="button" class="tc-dot${on ? " is-on" : ""}" style="--c:${hex}" data-col="${k}" data-val="${hex}" aria-pressed="${!!on}" aria-label="${name}" title="${name}"></button>`; }).join("")}
+        <label class="tc-dot tc-any${own ? " is-on" : ""}"${own ? ` style="--c:${esc(v)}"` : ""} title="Any colour"><input type="color" data-colpick="${k}" value="${esc(v || "#ffffff")}" aria-label="${label}: pick any colour"></label></div></div>`;
+    };
+    const s = d[cKey(L.id, "s")];
+    return row("h", "Headings and names") + row("t", "Other words") + `
+      <div class="tc-row" role="group" aria-label="Make the words stand out"><p class="tc-label">Make the words stand out<small>A soft shadow behind the words</small></p><div class="tc-seg">${
+        [["", "Off"], ["soft", "Soft"], ["strong", "Strong"]].map(([v, l]) => `<button type="button" data-col="s" data-val="${v}" class="${s === v ? "is-on" : ""}" aria-pressed="${s === v}">${l}</button>`).join("")}</div></div>
+      <div class="tc-foot"><button type="button" class="btn btn--outline btn--sm tc-see" data-colsee>See this page</button><button type="button" class="link-btn" data-colall${cChanged(L.id) ? "" : " hidden"}>Use on every page</button><button type="button" class="link-btn" data-colreset${cChanged(L.id) ? "" : " hidden"}>Reset this page</button></div>`;
+  }
+  const coloursHTML = L => L.quick ? "" : `<details class="wording tc"${cChanged(L.id) ? " open" : ""}>
+      <summary><span>Text colours on this page</span><small>if the background makes words hard to read</small></summary>
+      <div class="wording-body tc-slot"><div class="tc-body" data-colours="${L.id}">${coloursInner(L)}</div></div>
+    </details>`;
+  const drawColours = id => document.querySelectorAll(`[data-colours="${id}"]`).forEach(b => {
+    const at = [...b.querySelectorAll(".tc-dots")].map(x => x.scrollLeft);
+    b.innerHTML = coloursInner(pages.find(L => L.id === id));
+    b.querySelectorAll(".tc-dots").forEach((x, i) => { x.scrollLeft = at[i] || 0; });
+  });
+  function setColour(id, k, val, redraw = true) { d[cKey(id, k)] = val; if (redraw) drawColours(id); save(true); }
+  document.addEventListener("click", e => {
+    const box = e.target.closest("[data-colours]"); if (!box) return;
+    const id = box.dataset.colours, b = e.target.closest("[data-col]");
+    if (b) {
+      const { col, val } = b.dataset; setColour(id, col, val);
+      box.querySelector(`[data-col="${col}"][data-val="${val}"]`)?.focus({ preventScroll: true });
+    } else if (e.target.closest("[data-colreset]")) {
+      ["h", "t", "s"].forEach(k => { d[cKey(id, k)] = ""; }); drawColours(id); save(true);
+    } else if (e.target.closest("[data-colall]")) {
+      pages.forEach(L => { ["h", "t", "s"].forEach(k => { d[cKey(L.id, k)] = d[cKey(id, k)]; }); drawColours(L.id); });
+      save(true); e.target.closest("[data-colall]") && (box.querySelector("[data-colall]").textContent = "Used on every page ✓");
+    } else if (e.target.closest("[data-colsee]")) openPv(id);
+  });
+  document.addEventListener("input", e => { const p = e.target.closest && e.target.closest("[data-colpick]"); if (p) { p.parentElement.style.setProperty("--c", p.value); setColour(p.closest("[data-colours]").dataset.colours, p.dataset.colpick, p.value, false); } });
+  document.addEventListener("change", e => { const p = e.target.closest && e.target.closest("[data-colpick]"); if (p) drawColours(p.closest("[data-colours]").dataset.colours); });
+
   // ---- build steps ----
   const stepsEl = $("steps");
   stepsEl.innerHTML = layers.map((L, n) => `
@@ -235,6 +295,7 @@
       <p class="error" role="alert" hidden></p>
       ${L.fields.length ? `<div class="grid2">${L.fields.map(f => fieldHTML(f, L)).join("")}</div>` : `<p class="note">Nothing to fill in here. You can still change the words below.</p>`}
       ${wordingHTML(L)}
+      ${coloursHTML(L)}
       ${L.quick ? `
       <div class="quick-done">
         <p><b>That's all you need.</b> Want to add functions, family names, notes or change any words? Go page by page. Or go straight to payment.</p>
@@ -435,6 +496,10 @@
       const v = (d[wKey(L, n)] ?? text).trim();
       if (v !== text) rows.push({ label: `Change “${text}” to`, value: v || "(remove this line)" });
     });
+    if (cChanged(L.id)) {
+      const g = k => d[cKey(L.id, k)];
+      rows.push({ label: "Text colours", value: [g("h") && "headings " + cName(g("h")), g("t") && "other words " + cName(g("t")), g("s") && g("s") + " shadow"].filter(Boolean).join(" · ") });
+    }
     return rows;
   }
 
@@ -461,7 +526,7 @@
   }
 
   // ---- steps ----
-  let step = 1;
+  let shownStep = 0;
   let seen = new Set([1]);
   try { seen = new Set([1, ...(JSON.parse(localStorage.getItem(KEY + "-seen")) || [])]); } catch (e) {}
   const back = $("back"), next = $("next");
@@ -503,6 +568,7 @@
     next.hidden = step === TOTAL;
     next.textContent = step === 1 ? "Personalise pages" : step === TOTAL - 1 ? "Check & pay" : "Next page";
     if (step === TOTAL) drawReview();
+    if (step !== shownStep) { if (shownStep || step > 1) refreshPreview(true); shownStep = step; }     // the side preview follows the page
     if (focus) {
       window.scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" });
       stepsEl.querySelector(".form-step.is-active h2")?.focus({ preventScroll: true });
@@ -785,11 +851,24 @@
 
   // ---- phone-size preview (opens over the page) ----
   const pv = $("pv-sheet");
-  const openPv = () => { $("pv-frame").src = previewSrc + "&r=" + Date.now(); pv.showModal(); };
-  $("pv-open").addEventListener("click", openPv);
-  $("pv-open2").addEventListener("click", openPv);
+  // From a page's colour box it opens on that page, with the colours under it, so they change as you look
+  function openPv(id) {
+    pvPage = typeof id === "string" ? id : "";
+    $("pv-frame").src = srcFor(pvPage);
+    const dock = $("pv-dock"), box = pvPage && stepsEl.querySelector(`[data-colours="${pvPage}"]`);
+    dock.hidden = !box;
+    if (box) { dock.append(box); dock.scrollTop = 0; }
+    if (!pv.open) pv.showModal();
+  }
+  pv.addEventListener("close", () => {
+    const box = $("pv-dock").querySelector("[data-colours]");
+    if (box) stepsEl.querySelector(`.form-step[data-step="${pages.findIndex(L => L.id === box.dataset.colours) + 2}"] .tc-slot`).append(box);
+    pvPage = ""; $("pv-frame").removeAttribute("src");
+  });
+  $("pv-open").addEventListener("click", () => openPv());
+  $("pv-open2").addEventListener("click", () => openPv());
   pv.addEventListener("click", e => { if (e.target.closest("[data-close]")) pv.close(); });
-  $("pv-reload").addEventListener("click", () => refreshPreview(true));
+  $("pv-reload").addEventListener("click", () => { $("live-frame").src = srcFor(""); });
 
   // ---- Google sign-in (only when the account system is switched on) ----
   document.addEventListener("click", e => { const b = e.target.closest("[data-signin]"); if (b) SIAuth.signIn(b.closest(".save-warn") ? `${location.origin}${location.pathname}?t=${t.slug}&step=${TOTAL}` : location.href); });
