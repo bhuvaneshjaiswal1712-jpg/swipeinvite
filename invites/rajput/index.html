@@ -442,6 +442,8 @@ function loop(){const vh=innerHeight,hr=hero.getBoundingClientRect(),tp=cl(-hr.t
   for(const b of bgs){const r=b.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>vh)continue;const v=(r.top+r.height/2-vh/2)/vh;b.style.transform=`translate3d(0,${RM?0:v*-4}%,0)`}
   drawFx();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{opened=true;document.body.classList.add('opened');env.style.display='none';scroll()};
 }
 </script>
 </body>
