@@ -639,6 +639,8 @@ $('#gname').addEventListener('input',()=>{$('#err').textContent='';upd()});
 $('#thali').onclick=()=>{if(!$('#gname').value.trim()){$('#err').textContent='Please add your name first';$('#gname').focus();return}
  sealed=true;$('#thali').classList.add('done');$('#blessTxt').textContent='Sealed with kumkum. Now send your reply.';$('#wa').classList.add('on');upd()};
 $('#form').addEventListener('submit',e=>e.preventDefault());
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{begin();S.start=performance.now()-2e4;const t=setInterval(()=>{if(canNav){clearInterval(t);goTo(i,1)}},60)};
 }
 </script>
 </body>
