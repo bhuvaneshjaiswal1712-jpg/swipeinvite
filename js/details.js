@@ -893,12 +893,21 @@
       if (!SIAuth.user) return;
       if (await SIStore.claimDevice()) $("link-note").textContent = "Saved to your account. Find it in My invites on any phone.";
       const row = await SIStore.getDraft(t.slug);
-      const localAt = +(localStorage.getItem(KEY + "-at") || 0);
-      if (row && new Date(row.updated_at).getTime() > localAt) {
-        d = Object.assign(clone(DEF), row.data);
-        try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
-        location.reload();               // redraw every page with the saved details
-      } else if (localAt) { SIStore.saveDraft(t.slug, diff()); }
+      let localAt = 0; try { localAt = +(localStorage.getItem(KEY + "-at") || 0); } catch (e) {}
+      const theirs = row && Object.assign(clone(DEF), row.data), rowAt = row ? new Date(row.updated_at).getTime() : 0;
+      const same = theirs && [...new Set([...Object.keys(theirs), ...Object.keys(d)])].every(k => JSON.stringify(theirs[k]) === JSON.stringify(d[k]));
+      if (row && !same && rowAt > localAt) {
+        // The account has newer details: keep them here WITH their time, then redraw once. Without the time this
+        // page would find the account "newer" on every load and refresh forever; the mark is a second safety net.
+        const mark = KEY + "-synced";
+        let ok = false;
+        try {
+          ok = sessionStorage.getItem(mark) !== row.updated_at;
+          localStorage.setItem(KEY, JSON.stringify(theirs)); localStorage.setItem(KEY + "-at", String(rowAt));
+          sessionStorage.setItem(mark, row.updated_at);
+        } catch (e) { ok = false; }
+        if (ok) { d = theirs; location.reload(); return; }
+      } else if (localAt && !same) { SIStore.saveDraft(t.slug, diff()); }
       showSaved("Saved to your account");
     });
   }
