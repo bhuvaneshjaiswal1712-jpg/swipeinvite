@@ -722,6 +722,7 @@ function step(t){const dt=Math.min(64,t-lb)/16.7; lb=t; cx.clearRect(0,0,cv.widt
     cx.fillStyle='rgba(255,250,230,.8)'; cx.beginPath(); cx.arc(p.x-p.r*.3,p.y-p.r*.3,p.r*.3,0,7); cx.fill();}
   if(P.length) requestAnimationFrame(step); else {running=false; cx.clearRect(0,0,cv.width,cv.height);} }
 /* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.pageStep=()=>innerHeight;   /* one page of scrolling, for the up/down buttons beside the preview */
 if(window.SI)SI.jump=(i,id,scroll)=>{opened=true;reveal();op.style.display='none';scroll()};
 }
 </script>
