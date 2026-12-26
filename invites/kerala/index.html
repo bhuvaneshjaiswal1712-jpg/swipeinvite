@@ -555,6 +555,8 @@ function frame(){
   ep+=(rp-ep)*(RM?1:.1);ele.style.transform=`translate3d(${(ep-.5)*110}%,0,0)`;
   drawP();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{$('#gate').style.display='none';if(id==='bless')lightLamp();if(id==='couple')unveil();scroll(id==='hero'?.3:0)};
 }
 </script>
 </body>
