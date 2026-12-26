@@ -458,6 +458,8 @@ const ro=new ResizeObserver(rs);ro.observe(cv);rs();
 for(let i=0;i<16;i++)P.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.4,v:.00015+Math.random()*.0003,ph:Math.random()*6.28});
 const sk=t=>{cx.clearRect(0,0,W,H);for(const p of P){p.y-=p.v;if(p.y<-.02){p.y=1.02;p.x=Math.random()}const a=.35+.35*Math.sin(t/900+p.ph);cx.fillStyle=`rgba(240,200,110,${a})`;cx.beginPath();cx.arc(p.x*W+Math.sin(t/2000+p.ph)*8,p.y*H,p.r,0,6.28);cx.fill()}requestAnimationFrame(sk)};
 if(!RM)requestAnimationFrame(sk);
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{opened=true;unlock();open.style.display='none';scroll()};
 }
 </script>
 </body>
