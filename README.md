@@ -66,7 +66,7 @@ Cream `#FBF6EC` · Beige `#F3E9D8` · Ivory `#FFFDF8` · Maroon `#5A1419` · Dee
 Gold `#D4A548` · Light gold `#F0D38A` · Deep gold (text) `#8A6420` · Muted `#6B5E54` · Borders `#E6DAC6`
 
 ## Payments with Razorpay (no GST)
-One price for every design: **₹2,799** (`PRICE` in js/data.js and `PRICE_PAISE` in both functions). No GST line.
+One price for every design: **₹1,999** (`PRICE` in js/data.js and `PRICE_PAISE` in both functions). No GST line.
 
 Already done:
 - Database: `features-setup.sql` (views and RSVPs) and part 1 of `razorpay-setup.sql` have been run.
