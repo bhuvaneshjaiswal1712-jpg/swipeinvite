@@ -425,6 +425,10 @@ $('#routeBtn').href=CONFIG.mapUrl;
 /* ---------- rose petals (real petal sprites) ---------- */
 const cv=$('#petals'),cx=cv.getContext('2d');let W=0,H=0;const P=[];
 const SPR=new Image();SPR.src='assets/petals.webp';const NS=12,CS=128,MAXP=34;
+/* the shaded back of each petal and the spark glow are drawn once here, not filtered on every frame */
+let SPD=null;const mkc=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c};
+SPR.addEventListener('load',()=>{SPD=mkc(SPR.naturalWidth,SPR.naturalHeight,x=>{x.drawImage(SPR,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,0,x.canvas.width,x.canvas.height)})});
+const SPKG=mkc(48,48,x=>{const g=x.createRadialGradient(24,24,0,24,24,24);g.addColorStop(0,'rgba(255,232,163,1)');g.addColorStop(.26,'rgba(255,232,163,1)');g.addColorStop(.34,'rgba(255,181,61,.55)');g.addColorStop(1,'rgba(255,181,61,0)');x.fillStyle=g;x.fillRect(0,0,48,48)});
 function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
 size();
 function add(x,y,kind,vx=0,vy=0){if(kind!=='spark'&&P.length>MAXP)return;P.push({x,y,vx,vy,k:kind||'rose',i:Math.random()*NS|0,s:kind==='spark'?2+Math.random()*2.5:20+Math.random()*16,
@@ -432,15 +436,15 @@ function add(x,y,kind,vx=0,vy=0){if(kind!=='spark'&&P.length>MAXP)return;P.push(
 function burst(x,y,n=14,kind){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=1.5+Math.random()*4;add(x,y,kind,Math.cos(a)*v,Math.sin(a)*v-2.5)}}
 function shower(n=50){for(let i=0;i<n;i++)setTimeout(()=>add(Math.random()*W,-30,null,(Math.random()-.5)*.8,1+Math.random()*1.5),i*45)}
 let ambient=0;
-function drawP(){cx.clearRect(0,0,W,H);
+let clean=false;function drawP(){if(P.length||!clean)cx.clearRect(0,0,W,H);clean=!P.length;
   if(!RM&&Math.random()<ambient)add(Math.random()*W,-30,null,0,.6+Math.random()*.6);
   for(let i=P.length-1;i>=0;i--){const p=P[i];p.sw+=.02;p.vx=p.vx*.97+Math.sin(p.sw)*.035;p.vy=Math.min(p.vy*.98+.06,p.k==='spark'?3:2.6);
     p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.f+=p.vf;p.life--;
     if(p.y>H+40||p.life<0){P.splice(i,1);continue}
     cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);
-    if(p.k==='spark'){cx.globalAlpha=clamp(p.life/40);cx.fillStyle='#ffe8a3';cx.shadowColor='#ffb53d';cx.shadowBlur=10;cx.beginPath();cx.arc(0,0,p.s,0,6.3);cx.fill()}
-    else if(SPR.complete&&SPR.naturalWidth){const sx=Math.cos(p.f);cx.scale(Math.abs(sx)*.75+.25,1);if(sx<0)cx.filter='brightness(.8)';
-      cx.drawImage(SPR,p.i*CS,0,CS,CS,-p.s/2,-p.s/2,p.s,p.s);cx.filter='none'}
+    if(p.k==='spark'){cx.globalAlpha=clamp(p.life/40);const z=p.s*7;cx.drawImage(SPKG,-z/2,-z/2,z,z)}
+    else if(SPR.complete&&SPR.naturalWidth){const sx=Math.cos(p.f);cx.scale(Math.abs(sx)*.75+.25,1);
+      cx.drawImage(sx<0&&SPD||SPR,p.i*CS,0,CS,CS,-p.s/2,-p.s/2,p.s,p.s)}
     cx.restore()}}
 
 /* ---------- gate ---------- */
