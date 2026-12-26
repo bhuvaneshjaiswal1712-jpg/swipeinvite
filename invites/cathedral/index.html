@@ -490,6 +490,8 @@ const enter=()=>{if(open.classList.contains('kn'))return;if(reduce){finish();ret
 $$('.lf,.rt').forEach(b=>b.onclick=enter);
 $('#skip').onclick=finish;
 frame();
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{finish();setTimeout(()=>go(i-1,0),60)};
 }
 </script>
 </body>
