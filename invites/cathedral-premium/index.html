@@ -484,6 +484,8 @@ const sparks=on=>{if(reduce||on===srun)return;srun=on;sl=0;if(on)requestAnimatio
 /* decode every picture up front so no move stalls the first time it shows */
 $$('img').forEach(im=>{if(im.decode)im.decode().catch(()=>{})});
 render(0);
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{finishOpen();cur=i;render(i)};
 }
 </script>
 </body>
