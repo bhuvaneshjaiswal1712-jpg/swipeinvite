@@ -601,6 +601,7 @@ addEventListener('resize',place);setTimeout(place,300);
 
 /* ================= loop ================= */
 const boat=$('#boat'),proc=$('#proc'),nb1=$('#nb1'),nb2=$('#nb2');let bx=-.35,px=-.6,last=performance.now(),T=0,sw=0,nbx=[.15,.7];
+let fc=false;/* lighter phones: the water moves at half rate */const skipGL=()=>window.SIQ&&SIQ.level&&!busyNav&&ty===null&&(fc=!fc);
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  const W=lake.clientWidth,H=lake.clientHeight,sa=W/H;
  if(cur==0){
@@ -609,12 +610,12 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
    if(k>.62)lake.classList.add('painted');if(k>.8)lake.classList.add('lit');
    if(k>=1&&!canNav){canNav=true;$('#dots').classList.add('on');setDots();setTimeout(()=>{if(cur==0)$('#swipeHint').classList.remove('off')},2200)}}
   else{const p=toScreen(.27,.505,sa,S.z,.5,S.cy);sun.style.left=(p[0]*100)+'%';sun.style.top=(p[1]*100)+'%'}
-  if(lakeReady)lakeGL.draw((gl,U,a)=>{gl.uniform1f(U.m,S.m);gl.uniform1f(U.s,S.s);gl.uniform1f(U.t,RM?0:T);gl.uniform1f(U.z,S.z);gl.uniform1f(U.cy,S.cy);gl.uniform1f(U.sa,a);gl.uniform1f(U.ia,IA)});
+  if(lakeReady&&!skipGL())lakeGL.draw((gl,U,a)=>{gl.uniform1f(U.m,S.m);gl.uniform1f(U.s,S.s);gl.uniform1f(U.t,RM?0:T);gl.uniform1f(U.z,S.z);gl.uniform1f(U.cy,S.cy);gl.uniform1f(U.sa,a);gl.uniform1f(U.ia,IA)});
   if(lake.classList.contains('lit')){bx+=dt/46;if(bx>1.05)bx=-.35;boat.style.transform=`translate(${bx*W}px,${H*.795-boat.firstElementChild.offsetHeight}px)`}
   if(lake.classList.contains('painted'))birds(dt,W,H);
  }else{
   const key=pages[cur].dataset.scene,sc=SC[key];
-  if(sc&&scGL&&scGL.cv.isConnected&&TEX[key]&&TEX[key]!=='loading'){ZS=1.05+.02*Math.sin(T*.12);
+  if(sc&&scGL&&scGL.cv.isConnected&&TEX[key]&&TEX[key]!=='loading'&&!(!glShow&&skipGL())){ZS=1.05+.02*Math.sin(T*.12);
    scGL.draw((gl,U,a)=>{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TEX[key]);
     const hasS=key=='families'&&swanTex&&swanTex!=='loading';gl.uniform1f(U.B,hasS?1:0);if(hasS){const cx=.6+.03*Math.sin(sw*.08),w=.22,h=w*1024/1536*256/560,wl=.742+.0012*Math.sin(T*1.3);gl.uniform1f(U.WL,wl);gl.uniform4f(U.SR,cx-w/2,wl-h+.004,w,h)}gl.uniform1f(U.t,RM?0:T);gl.uniform1f(U.z,ZS);gl.uniform1f(U.sa,a);gl.uniform1f(U.ia,IA);
     gl.uniform1f(U.F,sc.F||0);gl.uniform1f(U.TW,sc.TW||0);gl.uniform1f(U.ST,sc.ST||0);gl.uniform3fv(U.W,sc.W||[0,0,0]);gl.uniform3fv(U.FI,sc.FI||[0,0,0])});if(glShow){glShow=false;scGL.cv.style.visibility=''}}
