@@ -18,6 +18,62 @@
   }
 
   const slug = (location.pathname.match(/\/invites\/([^/]+)/) || [])[1];
+
+  // ---- Smooth on every phone ----
+  // Quality level: 0 = full, 1 = lighter, 2 = lightest. Phones with little memory start at 1; any phone that
+  // can't keep up while the invite is open steps down by itself. Words and pictures stay sharp at every level:
+  // only the resolution of the moving water, petals and sparks, and a few glows, are reduced.
+  const Q = window.SIQ = { level: 0 };
+  try {
+    const mem = navigator.deviceMemory || 8;
+    Q.level = Math.max(mem <= 2 ? 2 : mem <= 4 ? 1 : 0, +(sessionStorage.getItem("si-q") || 0));
+    // the designs size their drawing layers with devicePixelRatio: hand them the ratio for the current level
+    const own = Object.getOwnPropertyDescriptor(window, "devicePixelRatio"), realGet = own && own.get;
+    if (realGet) Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => Math.min(realGet.call(window) || 1, [1.5, 1, .75][Q.level]) });
+  } catch (e) {}
+  (function () {
+    const st = document.createElement("style");
+    // frosted glass (live blur of what's behind) is the slowest thing a phone can draw while scrolling: solid panels instead
+    st.textContent = "*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}" +
+      ".si-off,.si-off *,.si-off *::before,.si-off *::after{animation-play-state:paused!important}" + ({
+        rajput: ".arch{background:#2a1740e2!important}.mist{filter:none!important}",
+        kerala: ".glass,details{background:#fffaf0ee!important}.clock div{background:#0b1d2cb8!important}",
+        kedarnath: ".glass:not(#stars .glass,#yatra .glass){background:#fffaf0ec!important}#stars .glass{background:rgba(18,23,53,.82)!important}.clock div{background:#0c0f24c0!important}"
+      }[slug] || "") +
+      // lighter: moving glows and big soft shadows go
+      "html.si-l1 .sweep,html.si-l1 .shim{display:none!important}" +
+      "html.si-l1 :is(#couple .pair,#curtain .half img,.card .frm,.frame,.niche .arch,#h-divine img,#hero .couple,.vig,#diya img,.art>.hang,#jaali .h,.hang,.pel img,.tas img){filter:none!important}" +
+      "html.si-l2 :is(.breathe,.dust,.mist,.bulbs,.glow){animation:none!important}html.si-l2 .lan::after{animation:none!important}" + (/^cathedral/.test(slug) ? "html.si-l2 .dust,html.si-l2 .pt{display:none!important}" : "");
+    (document.head || document.documentElement).appendChild(st);
+    const root = document.documentElement;
+    const show = () => { root.classList.toggle("si-l1", Q.level > 0); root.classList.toggle("si-l2", Q.level > 1); };
+    show();
+    let last = 0, n = 0, sum = 0, slow = 0, before = 0;
+    const tick = now => {
+      if (Q.level > 1) return;
+      const gap = now - last; last = now;
+      if (gap > 0 && gap < 400 && !document.hidden) { n++; sum += gap; }
+      if (sum > 900) {
+        const avg = sum / n; n = sum = 0;
+        slow = avg > 25 ? slow + 1 : 0;
+        // a phone in battery saver is held at a steady 30 a second whatever we do: leave it alone
+        if (before && avg > 31 && avg < 36 && before > 31 && before < 36) return;
+        if (slow >= 2) {
+          before = avg; slow = 0; Q.level++; show();
+          try { sessionStorage.setItem("si-q", Q.level); } catch (e) {}
+          window.dispatchEvent(new Event("resize"));
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    addEventListener("load", () => setTimeout(() => requestAnimationFrame(t => { last = t; tick(t); }), 700));
+    // pages that aren't on screen stop animating
+    addEventListener("load", () => {
+      if (!("IntersectionObserver" in window) || /^(udaipur|vrindavan|jaipur|cathedral-premium)$/.test(slug)) return;
+      const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("si-off", !e.isIntersecting)), { rootMargin: "15% 15%" });
+      document.querySelectorAll("section").forEach(s => io.observe(s));
+    });
+  })();
   const form = window.TEMPLATE_FORMS && TEMPLATE_FORMS[slug];
   const P = new URLSearchParams(location.search);
   let data = null;
@@ -37,9 +93,9 @@
     const st = document.createElement("style");
     st.textContent = `
       .si-wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden}
-      .si-wm::before{content:"";position:absolute;inset:-50%;background:url("${logo}") repeat;background-size:96px auto;opacity:.11;transform:rotate(-22deg)}
-      .si-wm-mark{position:absolute;left:50%;top:50%;width:min(54vw,260px);aspect-ratio:1;transform:translate(-50%,-50%);background:url("${logo}") center/contain no-repeat;opacity:.16}
-      .si-wm-tag{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 11px 4px 6px;border-radius:999px;background:rgba(61,11,16,.62);color:#F7E7C6;font:600 9.5px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+      .si-wm::before{content:"";position:absolute;inset:0;background:url("${logo.replace("logo-mark.png", "wm-tile.png")}") center/112px repeat;opacity:.035}
+      .si-wm-mark{position:absolute;left:50%;top:50%;width:min(54vw,260px);aspect-ratio:1;transform:translate(-50%,-50%);background:url("${logo}") center/contain no-repeat;opacity:.06}
+      .si-wm-tag{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 11px 4px 6px;border-radius:999px;background:rgba(61,11,16,.5);color:#F7E7C6;font:600 9.5px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
       .si-wm-tag i{width:16px;height:16px;background:url("${logo}") center/contain no-repeat}
       @media print{.si-wm{display:block}}`;
     document.head.appendChild(st);
