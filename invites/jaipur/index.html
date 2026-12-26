@@ -399,6 +399,8 @@ function fireworks(dt){const on=!reduce&&sp>N-1.5;
 let last=performance.now();
 function loop(t){const dt=Math.min(60,t-last);last=t;const d=tgt-sp;sp=Math.abs(d)<.0005?tgt:sp+d*(reduce?1:.3);apply();ambient(dt);draw(dt);havan(dt);fireworks(dt);requestAnimationFrame(loop)}
 addEventListener('resize',size);size();readScroll();sp=tgt;apply();requestAnimationFrame(loop);
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{openIntro();intro.style.display='none';document.documentElement.classList.remove('locked');[40,950,1300].forEach(ms=>setTimeout(()=>scrollTo(0,(i-1)*SL),ms))};
 }
 </script>
 </body>
