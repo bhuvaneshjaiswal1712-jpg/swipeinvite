@@ -621,18 +621,31 @@ function applySiteExtras() {
     });
     return best;
   };
+  // One click = one step. Invites that scroll are scrolled; invites that change page by swiping get ONE wheel
+  // turn, exactly like a touchpad. (Sending a key press as well made them jump two pages.)
   const move = (frame, dir) => {
     let doc; try { doc = frame.contentDocument; } catch (e) { return; }
-    if (!doc) return;
-    const el = scroller(doc), before = el.scrollTop;
-    el.scrollBy({ top: dir * el.clientHeight * 0.85, behavior: "smooth" });
-    // swipe-style invites that don't scroll natively: send a wheel / key instead
-    setTimeout(() => {
-      if (Math.abs(el.scrollTop - before) > 2) return;
-      const w = frame.contentWindow, t = doc.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2) || doc.body;
+    if (!doc || !doc.body) return;
+    const w = frame.contentWindow, el = scroller(doc), room = el.scrollHeight - el.clientHeight;
+    const locked = [doc.documentElement, doc.body].some(e => /hidden|clip/.test(getComputedStyle(e).overflowY));
+    const scrolls = room > 20 && !(el === (doc.scrollingElement || doc.documentElement) && locked);
+    if (scrolls) {
+      const page = w.SI && w.SI.pageStep ? w.SI.pageStep() : 0;       // invites built of full-screen pages: stop exactly on one
+      if (page) {
+        const from = Date.now() - (frame._at || 0) < 700 ? frame._to : Math.round(el.scrollTop / page);
+        frame._to = Math.max(0, Math.min(Math.round(room / page), from + dir)); frame._at = Date.now();
+        el.scrollTo({ top: frame._to * page, behavior: "smooth" });
+      } else el.scrollBy({ top: dir * el.clientHeight * 0.85, behavior: "smooth" });
+      return;
+    }
+    // the invites ignore a second turn while a page is still moving, so a quick second click waits its turn
+    const turn = () => {
+      frame._at = Date.now(); frame._next = 0;
+      const t = doc.elementFromPoint(w.innerWidth / 2, w.innerHeight / 2) || doc.body;
       try { t.dispatchEvent(new w.WheelEvent("wheel", { deltaY: dir * 400, bubbles: true, cancelable: true })); } catch (e) {}
-      try { doc.dispatchEvent(new w.KeyboardEvent("keydown", { key: dir > 0 ? "ArrowDown" : "ArrowUp", bubbles: true })); } catch (e) {}
-    }, 260);
+    };
+    const gap = 720 - (Date.now() - (frame._at || 0));
+    if (gap <= 0) turn(); else if (!frame._next) frame._next = setTimeout(turn, gap);
   };
   const add = box => {
     if (box.querySelector(".pv-side") || (box.nextElementSibling && box.nextElementSibling.classList.contains("pv-side")) || (box.parentElement && box.parentElement.querySelector(".live-info .pv-side"))) return;
