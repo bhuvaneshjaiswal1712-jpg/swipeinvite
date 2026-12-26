@@ -33,11 +33,13 @@ button,a,input{font:inherit;color:inherit}
 .app{position:fixed;inset:0 auto 0 50%;width:var(--w);transform:translateX(-50%);overflow:clip;background:var(--ivory)}
 .page{position:absolute;inset:0;visibility:hidden}
 .page.on,.page.out,.page.back-out{visibility:visible}
-/* page change: the new page fades in as one piece ON TOP of the old one, which stays solid until it is covered.
-   (fading both at once left bare paper between them, with loose pieces floating on it) */
+/* page change: a plain swipe. The new page slides over the old one, complete with its frame and words;
+   the old page simply stays still underneath until it is covered. */
 .page.on{z-index:2}.page.out,.page.back-out{z-index:1}
-.page.in,.page.back-in{animation:pageIn .8s ease both}
-@keyframes pageIn{from{opacity:0}}
+.page.in{animation:pageUp .42s cubic-bezier(.25,.7,.3,1) backwards}
+.page.back-in{animation:pageDown .42s cubic-bezier(.25,.7,.3,1) backwards}
+@keyframes pageUp{from{transform:translate3d(0,100%,0)}}
+@keyframes pageDown{from{transform:translate3d(0,-100%,0)}}
 .caps{font-family:var(--sans);font-weight:400;text-transform:uppercase;letter-spacing:.3em;font-size:10.5px}
 .foil{background:linear-gradient(100deg,#7d5419 0%,#c8973f 14%,#fff0c4 26%,#d9ad55 38%,#8f6322 52%,#e7c77b 66%,#fff6d6 76%,#b98a3a 88%,#7d5419 100%);background-size:260% 100%;animation:foil 14s linear infinite;-webkit-background-clip:text;background-clip:text;color:transparent}
 .foil.deep{background-image:linear-gradient(100deg,#5a3a10 0%,#8a6020 18%,#c99a48 30%,#6e4a16 48%,#b0843a 66%,#e2c27a 76%,#7a5218 90%,#5a3a10 100%)}
@@ -62,8 +64,7 @@ button,a,input{font:inherit;color:inherit}
 
 /* opening */
 #gl{position:absolute;inset:0;width:100%;height:100%;will-change:transform,opacity;transition:transform 1s cubic-bezier(.55,0,.25,1),opacity .9s ease}
-#lake.out #gl{transform:scale(1.18)}
-#lake>*:not(#gl){transition:opacity .6s ease}#lake.out>*:not(#gl){opacity:0 !important}
+#lake>*:not(#gl){transition:opacity .6s ease}
 .crest{position:absolute;left:50%;top:2.2%;width:13%;transform:translateX(-50%);z-index:4;filter:drop-shadow(0 1px 3px #5a2a0a44)}
 .crest img{width:100%}
 .pre{position:absolute;top:15%;left:0;right:0;text-align:center;z-index:3;color:var(--sepia);transition:opacity 1.4s}
@@ -108,21 +109,9 @@ button,a,input{font:inherit;color:inherit}
  border-image-source:url(assets/frame.webp);border-image-slice:820 77 140 77;border-image-repeat:stretch round;
  border-image-width:calc(var(--w)*.80078) calc(var(--w)*.0752) calc(var(--w)*.1367) calc(var(--w)*.0752);
  transform-origin:50% 42%;transition:transform 1s cubic-bezier(.55,0,.25,1),opacity .9s ease}
-.page.in .arch{animation:archIn 1.1s cubic-bezier(.2,.75,.25,1) both}
-@keyframes archIn{from{transform:scale(1.7);opacity:0}}
-.page.in .scene{animation:sceneIn 1.15s cubic-bezier(.2,.75,.25,1) both}
-@keyframes sceneIn{from{transform:scale(1.2)}}
-.page.out .arch{transform:scale(2.6);opacity:0}
-.page.out .scene{transform:scale(1.35)}
-.page.back-in .arch{animation:archBack 1.1s cubic-bezier(.2,.75,.25,1) both}
-.page.back-in .scene{animation:sceneBack 1.1s cubic-bezier(.2,.75,.25,1) both}
-@keyframes archBack{from{transform:scale(2.6);opacity:0}}
-@keyframes sceneBack{from{transform:scale(1.14)}}
-.page.back-out .arch{transform:scale(1.7);opacity:0}
-.page.back-out .scene{transform:none}
-.page.out>:not(.scene):not(.arch),.page.back-out>:not(.scene):not(.arch){opacity:0 !important;transition:opacity .35s}
 .rv{opacity:0;transform:translateY(14px)}
-.page.in .rv,.page.back-in .rv,.page.on.shown .rv{animation:rise 1.1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.35s + var(--d,0) * .09s)}
+.page.in .rv,.page.back-in .rv,.page.out .rv,.page.back-out .rv{opacity:1;transform:none}
+.page.on.shown:not(.in):not(.back-in) .rv{animation:rise 1.1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.35s + var(--d,0) * .09s)}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 
 /* event cards */
@@ -533,11 +522,11 @@ function goTo(n,dir){if(!canNav)return;if(busyNav){pending=dir;return}if(n<0||n>
  if(b.dataset.scene&&TEX[b.dataset.scene]&&TEX[b.dataset.scene]!=='loading')attachGL(n);else if(scGL&&scGL.cv.parentNode)scGL.cv.remove();
  b.querySelectorAll('.lan').forEach(l=>{l.classList.remove('go');void l.offsetWidth;l.classList.add('go')});
  cur=n;setDots();$('#home').classList.toggle('on',cur>0);enterT=performance.now();if(b.id=='baraat')px=-.05;
- setTimeout(()=>{busyNav=false;if(pending){const d=pending;pending=0;go(d)}},820);
+ setTimeout(()=>{busyNav=false;if(pending){const d=pending;pending=0;go(d)}},440);
  setTimeout(()=>{a.classList.remove('out','back-out');a.querySelectorAll('.card.flipped').forEach(c=>c.classList.remove('flipped'));
   if(cur==0)$('#swipeHint').classList.remove('off');
   [cur-1,cur+1,cur+2].forEach(i=>{const m=pages[i]&&pages[i].querySelector('.scene>img');if(m&&m.decode)m.decode().catch(()=>{})});   /* next pictures ready before they are needed */
-  const keys=neighbours(cur);keys.forEach(k=>ensureTex(k).then(()=>{if(pages[cur].dataset.scene===k&&!scGL.cv.isConnected)attachGL(cur)}));dropFar(keys)},1150)}
+  const keys=neighbours(cur);keys.forEach(k=>ensureTex(k).then(()=>{if(pages[cur].dataset.scene===k&&!scGL.cv.isConnected)attachGL(cur)}));dropFar(keys)},460)}
 let enterT=0;
 const isField=t=>t&&t.closest&&t.closest('input,textarea');
 let ty=null,tx=null,dragY=0;
@@ -549,7 +538,7 @@ addEventListener('touchmove',e=>{if(ty==null||!canNav||busyNav)return;const d=e.
 addEventListener('touchend',e=>{if(ty==null)return;const d=ty-e.changedTouches[0].clientY,dx=tx-e.changedTouches[0].clientX;ty=null;
  if(Math.abs(d)>45&&Math.abs(d)>Math.abs(dx))go(d>0?1:-1);else snapBack()},{passive:true});
 addEventListener('touchcancel',()=>{ty=null;snapBack()},{passive:true});
-let wl=0;addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<20||performance.now()-wl<900)return;wl=performance.now();go(e.deltaY>0?1:-1)},{passive:true});
+let wl=0;addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<20||performance.now()-wl<650)return;wl=performance.now();go(e.deltaY>0?1:-1)},{passive:true});
 addEventListener('keydown',e=>{if(isField(e.target))return;if(e.key=='ArrowDown'||e.key=='PageDown')go(1);if(e.key=='ArrowUp'||e.key=='PageUp')go(-1)});
 
 /* ---------- 2D effect layers (only the current page draws) ---------- */
@@ -621,7 +610,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   if(lake.classList.contains('painted'))birds(dt,W,H);
  }else{
   const key=pages[cur].dataset.scene,sc=SC[key];
-  if(sc&&scGL&&scGL.cv.isConnected&&TEX[key]&&TEX[key]!=='loading'&&!(!glShow&&skipGL())){ZS=1.05+.02*Math.sin(T*.12);
+  if(sc&&scGL&&scGL.cv.isConnected&&TEX[key]&&TEX[key]!=='loading'&&!(!glShow&&skipGL())){ZS=1.05;/* same size as the still picture, so nothing jumps when one replaces the other */
    scGL.draw((gl,U,a)=>{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TEX[key]);
     const hasS=key=='families'&&swanTex&&swanTex!=='loading';gl.uniform1f(U.B,hasS?1:0);if(hasS){const cx=.6+.03*Math.sin(sw*.08),w=.22,h=w*1024/1536*256/560,wl=.742+.0012*Math.sin(T*1.3);gl.uniform1f(U.WL,wl);gl.uniform4f(U.SR,cx-w/2,wl-h+.004,w,h)}gl.uniform1f(U.t,RM?0:T);gl.uniform1f(U.z,ZS);gl.uniform1f(U.sa,a);gl.uniform1f(U.ia,IA);
     gl.uniform1f(U.F,sc.F||0);gl.uniform1f(U.TW,sc.TW||0);gl.uniform1f(U.ST,sc.ST||0);gl.uniform3fv(U.W,sc.W||[0,0,0]);gl.uniform3fv(U.FI,sc.FI||[0,0,0])});if(glShow){glShow=false;scGL.cv.style.visibility=''}}
