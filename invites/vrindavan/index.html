@@ -558,6 +558,8 @@ const fontsReady=document.fonts?Promise.race([document.fonts.ready,new Promise(r
 addEventListener('resize',()=>{layout()});layout();requestAnimationFrame(frame);
 Promise.all([...need,fontsReady]).then(()=>{layout();$('#ld').classList.add('off');loadTex(0);loadTex(1)});
 document.addEventListener('visibilitychange',()=>{if(!audio)return;if(document.hidden){audio.pause();actx&&actx.suspend()}else{actx&&actx.resume();audio.play().catch(()=>{})}});
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{C.music='';finish(false);intro.style.display='none';setTimeout(()=>go(i-1),60)};
 }
 </script>
 </body>
