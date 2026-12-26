@@ -564,6 +564,8 @@ function loop(t){const dt=Math.min(3,(t-lt)/16.7);lt=t;px.clearRect(0,0,PW,PH);
   px.save();px.translate(p.x,p.y);px.rotate(p.a);px.globalAlpha=.85;px.drawImage(spr,p.k*128,0,128,128,-p.s/2,-p.s/2,p.s,p.s);px.restore()}
  requestAnimationFrame(loop)}
 addEventListener('resize',()=>{if(run)psize()});
+/* SwipeInvite's editing preview: open straight on page i */
+if(window.SI)SI.jump=(i,id,scroll)=>{finish();O.style.display='none';scroll()};
 }
 </script>
 </body>
