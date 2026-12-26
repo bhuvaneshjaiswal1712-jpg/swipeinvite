@@ -38,7 +38,10 @@
   const previewSrc = `invites/${t.slug}/?preview=1`;
   let pvTimer = 0;
   // while a page is being edited, the preview opens on that page instead of starting from the opening
-  const pageOf = n => layers[n - 1] && !layers[n - 1].quick ? layers[n - 1].id : "";
+  // (first step: from the opening, until a colour is picked there; then the page with the couple's names, so it shows)
+  const namesPage = (layers.find(L => L.id === "hero") || layers[2] || {}).id || "";
+  let showNames = false;
+  const pageOf = n => layers[n - 1] && !layers[n - 1].quick ? layers[n - 1].id : showNames ? namesPage : "";
   const srcFor = id => previewSrc + (id ? "&show=" + id : "") + "&r=" + Date.now();
   let pvPage = "";                                  // page shown in the full-screen preview ("" = from the start)
   const frameSrc = f => srcFor(f.id === "pv-frame" ? pvPage : pageOf(step));
@@ -239,31 +242,39 @@
   const COLOURS = [["#FFFFFF", "White"], ["#FFF3D6", "Cream"], ["#F2C75C", "Gold"], ["#9A6A14", "Dark gold"], ["#E8517E", "Pink"], ["#B3261E", "Red"], ["#6B1420", "Maroon"], ["#1F5B3A", "Green"], ["#1B2A5C", "Navy"], ["#1E1512", "Black"]];
   const cKey = (id, k) => `c.${id}.${k}`;
   const cName = v => (COLOURS.find(c => c[0].toLowerCase() === String(v).toLowerCase()) || [, String(v).toUpperCase()])[1];
-  const cChanged = id => ["h", "t", "s"].some(k => d[cKey(id, k)]);
-  function coloursInner(L) {
+  // "*" = the whole invite (first step): shows a colour when every page has it, and sets every page at once
+  const cGet = (id, k) => { if (id !== "*") return d[cKey(id, k)]; const v = d[cKey(pages[0].id, k)]; return pages.every(L => d[cKey(L.id, k)] === v) ? v : ""; };
+  const cSet = (id, k, v) => (id === "*" ? pages.map(L => L.id) : [id]).forEach(x => { d[cKey(x, k)] = v; });
+  const cChanged = id => id === "*" ? pages.some(L => cChanged(L.id)) : ["h", "t", "s"].some(k => d[cKey(id, k)]);
+  const cId = L => L.quick ? "*" : L.id;
+  function coloursInner(id) {
+    const all = id === "*";
     const row = (k, label) => {
-      const v = d[cKey(L.id, k)], own = v && !COLOURS.some(c => c[0].toLowerCase() === v.toLowerCase());
+      const v = cGet(id, k), own = v && !COLOURS.some(c => c[0].toLowerCase() === v.toLowerCase());
       return `<div class="tc-row" role="group" aria-label="${label}"><p class="tc-label">${label}<small>${v ? cName(v) : "Design's own"}</small></p><div class="tc-dots">
         <button type="button" class="tc-dot tc-auto${v ? "" : " is-on"}" data-col="${k}" data-val="" aria-pressed="${!v}" aria-label="Design's own colour" title="Design's own"></button>
         ${COLOURS.map(([hex, name]) => { const on = v && v.toLowerCase() === hex.toLowerCase(); return `<button type="button" class="tc-dot${on ? " is-on" : ""}" style="--c:${hex}" data-col="${k}" data-val="${hex}" aria-pressed="${!!on}" aria-label="${name}" title="${name}"></button>`; }).join("")}
         <label class="tc-dot tc-any${own ? " is-on" : ""}"${own ? ` style="--c:${esc(v)}"` : ""} title="Any colour"><input type="color" data-colpick="${k}" value="${esc(v || "#ffffff")}" aria-label="${label}: pick any colour"></label></div></div>`;
     };
-    const s = d[cKey(L.id, "s")];
+    const s = cGet(id, "s");
     return row("h", "Headings and names") + row("t", "Other words") + `
       <div class="tc-row" role="group" aria-label="Make the words stand out"><p class="tc-label">Make the words stand out<small>A soft shadow behind the words</small></p><div class="tc-seg">${
         [["", "Off"], ["soft", "Soft"], ["strong", "Strong"]].map(([v, l]) => `<button type="button" data-col="s" data-val="${v}" class="${s === v ? "is-on" : ""}" aria-pressed="${s === v}">${l}</button>`).join("")}</div></div>
-      <div class="tc-foot"><button type="button" class="btn btn--outline btn--sm tc-see" data-colsee>See this page</button><button type="button" class="link-btn" data-colall${cChanged(L.id) ? "" : " hidden"}>Use on every page</button><button type="button" class="link-btn" data-colreset${cChanged(L.id) ? "" : " hidden"}>Reset this page</button></div>`;
+      <div class="tc-foot"><button type="button" class="btn btn--outline btn--sm tc-see" data-colsee>${all ? "See my invite" : "See this page"}</button><button type="button" class="link-btn" data-colall${!all && cChanged(id) ? "" : " hidden"}>Use on every page</button><button type="button" class="link-btn" data-colreset${cChanged(id) ? "" : " hidden"}>${all ? "Reset all pages" : "Reset this page"}</button></div>`;
   }
-  const coloursHTML = L => L.quick ? "" : `<details class="wording tc"${cChanged(L.id) ? " open" : ""}>
-      <summary><span>Text colours on this page</span><small>if the background makes words hard to read</small></summary>
-      <div class="wording-body tc-slot"><div class="tc-body" data-colours="${L.id}">${coloursInner(L)}</div></div>
-    </details>`;
+  // Sits right under the page title so nobody misses it. Open on computers, one tap away on phones.
+  const coloursHTML = L => { const id = cId(L); return `<details class="wording tc"${cChanged(id) || matchMedia("(min-width: 1000px)").matches ? " open" : ""}>
+      <summary><i class="tc-ic" aria-hidden="true"></i><span>${L.quick ? "Change text colours" : "Change text colours on this page"}<small>${L.quick ? "For the whole invite. You can also change one page at a time later." : "Use this if the background makes the words hard to read."}</small></span></summary>
+      <div class="wording-body tc-slot"><div class="tc-body" data-colours="${id}">${coloursInner(id)}</div></div>
+    </details>`; };
   const drawColours = id => document.querySelectorAll(`[data-colours="${id}"]`).forEach(b => {
     const at = [...b.querySelectorAll(".tc-dots")].map(x => x.scrollLeft);
-    b.innerHTML = coloursInner(pages.find(L => L.id === id));
+    b.innerHTML = coloursInner(id);
     b.querySelectorAll(".tc-dots").forEach((x, i) => { x.scrollLeft = at[i] || 0; });
   });
-  function setColour(id, k, val, redraw = true) { d[cKey(id, k)] = val; if (redraw) drawColours(id); save(true); }
+  // a change on the first step shows on every page's box, and the other way round
+  const drawAll = id => id === "*" ? ["*", ...pages.map(L => L.id)].forEach(drawColours) : [id, "*"].forEach(drawColours);
+  function setColour(id, k, val, redraw = true) { cSet(id, k, val); if (redraw) drawAll(id); save(true); if (id === "*" && !showNames && namesPage) { showNames = true; if (!pv.open) refreshPreview(true); } }
   document.addEventListener("click", e => {
     const box = e.target.closest("[data-colours]"); if (!box) return;
     const id = box.dataset.colours, b = e.target.closest("[data-col]");
@@ -271,14 +282,14 @@
       const { col, val } = b.dataset; setColour(id, col, val);
       box.querySelector(`[data-col="${col}"][data-val="${val}"]`)?.focus({ preventScroll: true });
     } else if (e.target.closest("[data-colreset]")) {
-      ["h", "t", "s"].forEach(k => { d[cKey(id, k)] = ""; }); drawColours(id); save(true);
+      ["h", "t", "s"].forEach(k => cSet(id, k, "")); drawAll(id); save(true);
     } else if (e.target.closest("[data-colall]")) {
-      pages.forEach(L => { ["h", "t", "s"].forEach(k => { d[cKey(L.id, k)] = d[cKey(id, k)]; }); drawColours(L.id); });
+      ["h", "t", "s"].forEach(k => cSet("*", k, d[cKey(id, k)])); drawAll("*");
       save(true); e.target.closest("[data-colall]") && (box.querySelector("[data-colall]").textContent = "Used on every page ✓");
     } else if (e.target.closest("[data-colsee]")) openPv(id);
   });
   document.addEventListener("input", e => { const p = e.target.closest && e.target.closest("[data-colpick]"); if (p) { p.parentElement.style.setProperty("--c", p.value); setColour(p.closest("[data-colours]").dataset.colours, p.dataset.colpick, p.value, false); } });
-  document.addEventListener("change", e => { const p = e.target.closest && e.target.closest("[data-colpick]"); if (p) drawColours(p.closest("[data-colours]").dataset.colours); });
+  document.addEventListener("change", e => { const p = e.target.closest && e.target.closest("[data-colpick]"); if (p) drawAll(p.closest("[data-colours]").dataset.colours); });
 
   // ---- build steps ----
   const stepsEl = $("steps");
@@ -293,9 +304,9 @@
         </div>
       </div>
       <p class="error" role="alert" hidden></p>
+      ${coloursHTML(L)}
       ${L.fields.length ? `<div class="grid2">${L.fields.map(f => fieldHTML(f, L)).join("")}</div>` : `<p class="note">Nothing to fill in here. You can still change the words below.</p>`}
       ${wordingHTML(L)}
-      ${coloursHTML(L)}
       ${L.quick ? `
       <div class="quick-done">
         <p><b>That's all you need.</b> Want to add functions, family names, notes or change any words? Go page by page. Or go straight to payment.</p>
@@ -853,16 +864,16 @@
   const pv = $("pv-sheet");
   // From a page's colour box it opens on that page, with the colours under it, so they change as you look
   function openPv(id) {
-    pvPage = typeof id === "string" ? id : "";
+    pvPage = typeof id === "string" && id !== "*" ? id : id === "*" ? namesPage : "";
     $("pv-frame").src = srcFor(pvPage);
-    const dock = $("pv-dock"), box = pvPage && stepsEl.querySelector(`[data-colours="${pvPage}"]`);
+    const dock = $("pv-dock"), box = typeof id === "string" && stepsEl.querySelector(`[data-colours="${id}"]`);
     dock.hidden = !box;
     if (box) { dock.append(box); dock.scrollTop = 0; }
     if (!pv.open) pv.showModal();
   }
   pv.addEventListener("close", () => {
     const box = $("pv-dock").querySelector("[data-colours]");
-    if (box) stepsEl.querySelector(`.form-step[data-step="${pages.findIndex(L => L.id === box.dataset.colours) + 2}"] .tc-slot`).append(box);
+    if (box) stepsEl.querySelector(`.form-step[data-step="${layers.findIndex(L => cId(L) === box.dataset.colours) + 1}"] .tc-slot`).append(box);
     pvPage = ""; $("pv-frame").removeAttribute("src");
   });
   $("pv-open").addEventListener("click", () => openPv());
