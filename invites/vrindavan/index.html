@@ -471,12 +471,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(!started||she
 $('#prev').onclick=()=>go(idx-1);$('#next').onclick=()=>{go(idx+1);swipe.classList.add('off')};
 
 /* ---------- main loop ---------- */
-let last=performance.now(),T0=last,lastTr=null;
+let last=performance.now(),T0=last,lastTr=null,fc=false,fdt=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=((now-T0)/1000)%600;
  if(!drag){const d=tgt-off;off+=d*(1-Math.exp(-dt*6.5));if(Math.abs(d)<.4)off=tgt}
  const mv=drag||Math.abs(tgt-off)>1.5;if(started&&!mv&&!drag)setActive(Math.round(off/W));
  const tr=Math.round(off*100)/100;if(tr!==lastTr){track.style.transform=`translate3d(${-tr}px,0,0)`;lastTr=tr;pimg.style.transform=`translate3d(${(off/((N-1)*W))*pimg.parentNode.clientWidth}px,0,0)`}
- if(showWorld){if(gl)drawGL(t);drawFx(t,dt)}
+ /* lighter phones: the water moves at half rate while the page is still, full rate while swiping */
+ const half=window.SIQ&&SIQ.level&&!mv&&(fc=!fc);if(showWorld&&!half){if(gl)drawGL(t);fdt+=dt;drawFx(t,Math.min(.07,fdt));fdt=0}else fdt+=dt;
  if(introOn)drawCurtain(now,t);
  requestAnimationFrame(frame)}
 function drawGL(t){gl.viewport(0,0,glc.width,glc.height);gl.clearColor(.055,.1,.28,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(U.uT,t);gl.uniform1f(U.uA,RM?.25:1);
